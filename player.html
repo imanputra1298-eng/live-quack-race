@@ -2,333 +2,1812 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Player - Live Quack Race</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#07111f">
+<title>Player — Live Quack Race</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='50' font-size='50'%3E%F0%9F%A6%86%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
+<style>
+  /* Penyesuaian spesifik layar Player */
+  .player-card .error-msg {
+    display: none;
+    margin-top: 12px;
+  }
+
+  .player-card .error-msg.show {
+    display: block;
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .player-card .btn-lg {
+    margin-top: 8px;
+  }
+
+  .back-link-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .chosen-team-preview {
+    width: 88px;
+    height: 68px;
+    margin: 4px auto 8px;
+    filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.42));
+  }
+
+  .wait-team-duck {
+    width: 100%;
+    height: 100%;
+  }
+
+  .wait-meta-pills {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin: 12px 0;
+  }
+
+  .wait-pill {
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: rgba(8, 21, 38, 0.72);
+    border: 1px solid var(--border-soft);
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: var(--text-soft);
+  }
+
+  .team-select-item {
+    width: 100%;
+    text-align: left;
+    font: inherit;
+    color: inherit;
+  }
+
+  .q-status-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  .q-timer-num {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.78);
+    border: 1.5px solid var(--aqua);
+    font-family: var(--font-display);
+    font-size: 0.92rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: #ffffff;
+  }
+
+  .q-timer-num.urgent {
+    background: var(--red);
+    border-color: #fecaca;
+    animation: timerShake 0.45s infinite;
+  }
+
+  .p-post-answer {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 12px;
+  }
+
+  .p-post-answer .answered-msg {
+    margin-top: 0;
+  }
+
+  .p-post-answer .result-feedback {
+    margin-top: 0;
+  }
+
+  .po-letter {
+    gap: 3px;
+    font-size: 0.9rem;
+  }
+
+  .po-shape {
+    font-size: 0.72rem;
+    opacity: 0.88;
+  }
+
+  .pl-track::after {
+    content: "";
+    position: absolute;
+    right: -6px;
+    top: -3px;
+    bottom: -3px;
+    width: 6px;
+    border-radius: 2px;
+    background: repeating-conic-gradient(#ffffff 0% 25%, #0f172a 0% 50%) 0 0 / 6px 6px;
+    opacity: 0.9;
+  }
+
+  .p-race-actions {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .personal-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin: 14px 0 18px;
+  }
+
+  .pstat-box {
+    padding: 10px 8px;
+    border-radius: var(--radius-md);
+    background: rgba(8, 21, 38, 0.75);
+    border: 1px solid var(--border-soft);
+    text-align: center;
+  }
+
+  .pstat-val {
+    display: block;
+    font-family: var(--font-display);
+    font-size: 1.3rem;
+    font-weight: 800;
+    color: var(--gold);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .pstat-label {
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: var(--text-muted);
+  }
+
+  .standing-row.is-you {
+    background: rgba(255, 210, 63, 0.14);
+    border-color: rgba(255, 210, 63, 0.6);
+  }
+
+  .you-tag {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: var(--gold);
+    color: #172030;
+    font-family: var(--font-display);
+    font-size: 0.68rem;
+    font-weight: 800;
+    vertical-align: middle;
+  }
+
+  .reaction-hint {
+    text-align: center;
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    margin-top: 8px;
+  }
+
+  .conn-banner {
+    padding: 8px 14px;
+    text-align: center;
+    background: rgba(220, 38, 38, 0.92);
+    color: #ffffff;
+    font-size: 0.84rem;
+    font-weight: 800;
+    position: relative;
+    z-index: 45;
+  }
+
+  @media (max-width: 420px) {
+    .personal-stats-grid { gap: 6px; }
+    .pstat-val { font-size: 1.1rem; }
+  }
+</style>
 </head>
 <body class="player-body">
 
-<!-- VIEW: JOIN -->
-<div id="p-view-join" class="view active">
-  <div class="card player-card">
-    <h1>🦆 Join Game</h1>
-    <p class="subtitle">Masukkan kode room atau scan QR</p>
-    <input type="text" id="roomCodeInput" class="code-input" placeholder="XXXXXX" maxlength="6" autocomplete="off">
-    <button class="btn btn-lg btn-gold" onclick="joinRoom()">Masuk Room</button>
-    <div id="joinError" class="error-msg"></div>
-  </div>
+<canvas id="confettiCanvas" class="confetti-canvas" aria-hidden="true"></canvas>
+<div id="reactionLayer" class="reaction-layer" aria-hidden="true"></div>
+<div id="toastStack" class="toast-stack" aria-live="polite" aria-atomic="true"></div>
+
+<!-- OVERLAY COUNTDOWN 3-2-1-QUACK -->
+<div id="countdownOverlay" class="countdown-overlay hidden" role="status" aria-live="assertive">
+  <div id="countdownNum" class="countdown-num">3</div>
+  <div id="countdownSub" class="countdown-sub">Siap di garis start!</div>
 </div>
+
+<!-- TOP UTILITY BAR -->
+<header class="topbar">
+  <a href="index.html" class="topbar-brand">
+    <span class="mini-duck" id="brandDuck" aria-hidden="true"></span>
+    <span>Quack Race</span>
+  </a>
+  <div class="topbar-actions">
+    <span id="roomPill" class="room-pill hidden" aria-label="Kode room aktif"></span>
+    <span id="connPill" class="conn-pill" aria-live="polite">
+      <span class="conn-dot" aria-hidden="true"></span>
+      <span id="connText">Menghubungkan</span>
+    </span>
+    <button type="button" id="btnMute" class="icon-btn" aria-label="Atur efek suara" aria-pressed="false">
+      <span id="muteIcon" aria-hidden="true">🔊</span>
+    </button>
+  </div>
+</header>
+
+<div id="offlineBanner" class="conn-banner hidden" role="alert">
+  ⚠️ Koneksi terputus — mencoba menyambung ulang...
+</div>
+
+<!-- VIEW: JOIN -->
+<section id="p-view-join" class="view active" aria-labelledby="joinTitle">
+  <div class="card player-card">
+    <div id="joinDuck" class="chosen-team-preview" aria-hidden="true"></div>
+    <h1 id="joinTitle">Gabung Game</h1>
+    <p class="subtitle">Masukkan kode room 6 karakter atau scan QR dari layar Host</p>
+
+    <form id="joinForm" novalidate>
+      <input
+        type="text"
+        id="roomCodeInput"
+        class="code-input"
+        placeholder="XXXXXX"
+        maxlength="6"
+        autocomplete="off"
+        autocapitalize="characters"
+        spellcheck="false"
+        aria-label="Kode room 6 karakter"
+      >
+      <button type="submit" id="btnJoinRoom" class="btn btn-lg btn-gold" disabled>
+        ⏳ Menghubungkan...
+      </button>
+    </form>
+
+    <div id="joinError" class="error-msg" role="alert" aria-live="polite"></div>
+
+    <div style="margin-top: 16px;">
+      <a href="index.html" class="btn btn-ghost btn-sm">← Kembali ke Beranda</a>
+    </div>
+  </div>
+</section>
 
 <!-- VIEW: TEAM SELECT -->
-<div id="p-view-team" class="view">
+<section id="p-view-team" class="view" aria-labelledby="teamTitle">
   <div class="card player-card">
-    <h1>Pilih Tim</h1>
-    <p class="subtitle">Room: <strong id="playerRoomCode"></strong></p>
-    <div id="teamSelectList" class="team-select-list"></div>
+    <div class="back-link-row">
+      <button type="button" id="btnBackToJoin" class="btn btn-secondary btn-sm">← Ganti Kode</button>
+      <span class="room-pill" id="playerRoomCode">------</span>
+    </div>
+    <h1 id="teamTitle">Pilih Tim</h1>
+    <p class="subtitle">Pilih lintasan bebekmu sebelum balapan dimulai</p>
+    <div id="teamSelectList" class="team-select-list" role="list"></div>
+    <div id="teamError" class="error-msg" role="alert" aria-live="polite"></div>
   </div>
-</div>
+</section>
 
 <!-- VIEW: NAME INPUT -->
-<div id="p-view-name" class="view">
+<section id="p-view-name" class="view" aria-labelledby="nameTitle">
   <div class="card player-card">
-    <h1>Nama Kamu</h1>
-    <p class="subtitle">Tim: <span id="selectedTeamName"></span></p>
-    <input type="text" id="playerNameInput" class="name-input" placeholder="Masukkan nama..." maxlength="20" autocomplete="off">
-    <button class="btn btn-lg btn-gold" onclick="confirmName()">Konfirmasi</button>
+    <div class="back-link-row">
+      <button type="button" id="btnBackToTeam" class="btn btn-secondary btn-sm">← Ganti Tim</button>
+      <span class="team-id-badge" id="selectedTeamChip" style="margin:0; padding:4px 12px; font-size:0.84rem;"></span>
+    </div>
+    <div id="chosenTeamDuck" class="chosen-team-preview" aria-hidden="true"></div>
+    <h1 id="nameTitle">Nama Kamu</h1>
+    <p class="subtitle">Tim: <strong id="selectedTeamName"></strong></p>
+
+    <form id="nameForm" novalidate>
+      <input
+        type="text"
+        id="playerNameInput"
+        class="name-input"
+        placeholder="Contoh: Budi, Sari, Tim A..."
+        maxlength="20"
+        autocomplete="nickname"
+        aria-label="Nama panggilan pemain"
+      >
+      <button type="submit" id="btnConfirmName" class="btn btn-lg btn-gold">
+        🚀 Masuk ke Lobby
+      </button>
+    </form>
+
+    <div id="nameError" class="error-msg" role="alert" aria-live="polite"></div>
   </div>
-</div>
+</section>
 
 <!-- VIEW: WAITING -->
-<div id="p-view-waiting" class="view">
+<section id="p-view-waiting" class="view" aria-labelledby="waitTitle">
   <div class="card player-card waiting-card">
-    <div class="waiting-animation">🦆💨</div>
-    <h2>Menunggu Host...</h2>
-    <p>Kamu bergabung di tim <strong id="waitTeamName"></strong></p>
-    <div class="team-id-badge" id="waitTeamId"></div>
-    <p class="waiting-hint">Game akan dimulai segera</p>
+    <div class="waiting-animation">
+      <span id="waitTeamDuck" class="wait-team-duck" aria-hidden="true"></span>
+    </div>
+    <h1 id="waitTitle">Menunggu Host...</h1>
+    <p class="subtitle">Halo <strong id="waitPlayerName"></strong>! Kamu siap balapan di tim <strong id="waitTeamName"></strong>.</p>
+    <div class="team-id-badge" id="waitTeamId">ID: ----</div>
+
+    <div class="wait-meta-pills">
+      <span class="wait-pill" id="waitTeamCount">👥 1 pemain di tim</span>
+      <span class="wait-pill" id="waitTotalCount">🎮 1 pemain di room</span>
+    </div>
+
+    <div class="reaction-bar" data-reaction-bar aria-label="Kirim reaksi emoji"></div>
+    <p class="reaction-hint">Kirim emoji sambil menunggu Host memulai game!</p>
+
+    <div style="margin-top: 16px;">
+      <button type="button" id="btnLeaveLobby" class="btn btn-ghost btn-sm">← Keluar Room</button>
+    </div>
   </div>
-</div>
+</section>
 
 <!-- VIEW: QUESTION -->
-<div id="p-view-question" class="view">
+<section id="p-view-question" class="view" aria-label="Layar pertanyaan">
   <div class="question-screen">
-    <div class="q-timer-bar"><div class="q-timer-fill" id="playerTimerBar"></div></div>
-    <div class="q-number">Soal <span id="pQNum">1</span>/<span id="pTotalQ">10</span></div>
-    <div class="q-text" id="pQuestionText">Loading...</div>
-    <div class="p-options" id="pOptions"></div>
-    <div id="pAnsweredMsg" class="answered-msg hidden">✅ Jawaban terkirim!</div>
+    <div class="player-hud">
+      <span class="hud-team">
+        <span class="hud-dot" id="qHudDot" aria-hidden="true"></span>
+        <span id="qHudTeam">-</span>
+      </span>
+      <span class="hud-score">
+        <span id="qHudStreak" class="streak-chip hidden">🔥 0</span>
+        <span id="qHudScore">0 pt</span>
+      </span>
+    </div>
+
+    <div class="q-timer-bar" aria-hidden="true">
+      <div class="q-timer-fill" id="playerTimerBar"></div>
+    </div>
+
+    <div class="q-status-row">
+      <div class="q-number">
+        Soal <span id="pQNum">1</span>/<span id="pTotalQ">1</span>
+        <span id="qFeverBadge" class="fever-banner hidden" style="margin-left:6px; font-size:0.74rem; padding:2px 9px;">🔥 2× FEVER</span>
+      </div>
+      <div class="q-timer-num" id="pTimerNum" aria-live="off">⏱ 20s</div>
+    </div>
+
+    <div class="q-text" id="pQuestionText">Memuat soal...</div>
+    <div class="p-options" id="pOptions" role="group" aria-label="Pilihan jawaban"></div>
+
+    <div class="p-post-answer">
+      <div id="pAnsweredMsg" class="answered-msg hidden" role="status" aria-live="polite">
+        ✅ Jawaban terkirim! Menunggu hasil...
+      </div>
+      <div id="pResultFeedback" class="result-feedback hidden" role="status" aria-live="polite"></div>
+      <button type="button" id="btnPeekRace" class="btn btn-primary btn-sm hidden" style="align-self:center;">
+        🏇 Intip Posisi Balapan
+      </button>
+    </div>
+
+    <div id="qReactionBar" class="reaction-bar hidden" data-reaction-bar aria-label="Kirim reaksi emoji"></div>
   </div>
-</div>
+</section>
 
 <!-- VIEW: RACE -->
-<div id="p-view-race" class="view">
+<section id="p-view-race" class="view" aria-label="Posisi balapan langsung">
   <div class="race-screen">
-    <div class="race-header">
-      <span>Soal <span id="pRaceQNum">1</span>/<span id="pRaceTotalQ">10</span></span>
-      <span class="race-status" id="pRaceStatus">Berlangsung...</span>
+    <div class="player-hud">
+      <span class="hud-team">
+        <span class="hud-dot" id="rHudDot" aria-hidden="true"></span>
+        <span id="rHudTeam">-</span>
+      </span>
+      <span class="hud-score">
+        <span id="rHudStreak" class="streak-chip hidden">🔥 0</span>
+        <span id="rHudScore">0 pt</span>
+      </span>
     </div>
+
+    <div class="race-header">
+      <span>Soal <span id="pRaceQNum">1</span>/<span id="pRaceTotalQ">1</span></span>
+      <span class="race-status" id="pRaceStatus">🏁 Balapan Berlangsung</span>
+    </div>
+
     <div class="p-lanes" id="pLanes"></div>
     <div class="your-team-badge" id="yourTeamBadge"></div>
+
+    <div class="reaction-bar" data-reaction-bar aria-label="Kirim reaksi emoji"></div>
+
+    <div class="p-race-actions">
+      <button type="button" id="btnBackToQuestion" class="btn btn-secondary btn-sm hidden">
+        ← Kembali ke Soal
+      </button>
+    </div>
   </div>
-</div>
+</section>
 
 <!-- VIEW: RESULTS -->
-<div id="p-view-results" class="view">
+<section id="p-view-results" class="view" aria-labelledby="resultsTitle">
   <div class="card player-card results-card">
-    <h1>🏁 Selesai!</h1>
+    <h1 id="resultsTitle">🏁 Balapan Selesai!</h1>
     <div id="pYourResult" class="your-result"></div>
+    <div id="pPersonalStats" class="personal-stats-grid"></div>
     <div id="pFinalStandings" class="standings"></div>
+    <div class="results-actions">
+      <button type="button" id="btnPlayAgain" class="btn btn-gold">🔄 Main Lagi</button>
+      <a href="index.html" class="btn btn-secondary">← Beranda</a>
+    </div>
   </div>
-</div>
+</section>
 
 <script type="module">
-import { init, uid, db, ref, set, update, onValue, get, esc, duckSVG, rank, now } from './app.js';
+  import {
+    init, uid, db, ref, set, get, onValue, push,
+    onConnectionChange, now, esc, safeColor, rank,
+    duckSVG, getTeamShortId, COLORS,
+    OPTION_LETTERS, OPTION_SHAPES, REACTIONS, FINISH_PER_Q, DURATION,
+    isMuted, toggleMute, playSound, unlockAudio, launchConfetti
+  } from "./app.js";
 
-await init();
+  const SESSION_KEY = "lqr_player_session";
 
-let pState = {
-  roomCode: '',
-  selectedTeam: null,
-  playerName: '',
-  answered: false,
-  currentQ: 0
-};
+  // ===== STATE =====
+  const pState = {
+    roomCode: "",
+    selectedTeam: null,     // { id, name, color, variant }
+    playerName: "",
+    maxPerTeam: 5,
+    totalQ: 1,
+    currentQ: -1,
+    phase: "lobby",         // 'lobby' | 'countdown' | 'question' | 'reveal' | 'race' | 'finished'
+    status: "lobby",
+    isFever: false,
+    currentQuestionData: null,
+    answered: false,
+    submitting: false,
+    timeUp: false,
+    selectedChoice: null,
+    revealedAnswer: -1,
+    revealHandledForQ: -1,
+    viewingRaceManually: false,
+    resultsShown: false,
+    teams: {},
+    players: {},
+    streaks: {},
+    lastScore: 0,
+    lastStreak: 0,
+    lastUrgentSec: -1,
+    lastReactionAt: 0,
+    qLoadToken: 0,
+    activeView: "p-view-join",
+    countdownKey: "",
+    firebaseReady: false,
+    roomMissingNotified: false
+  };
 
-// Check URL params for room code
-const urlParams = new URLSearchParams(window.location.search);
-if (urlParams.get('room')) {
-  document.getElementById('roomCodeInput').value = urlParams.get('room').toUpperCase();
-}
+  let teamSelectUnsubs = [];
+  let roomUnsubs = [];
+  let timerInterval = null;
+  let countdownInterval = null;
+  let lastRenderedCountdown = null;
 
-// ===== JOIN ROOM =====
-window.joinRoom = async function() {
-  const code = document.getElementById('roomCodeInput').value.trim().toUpperCase();
-  if (code.length !== 6) {
-    showError('Kode room harus 6 karakter');
-    return;
-  }
+  // ===== DOM REFS =====
+  const $ = id => document.getElementById(id);
 
-  const snap = await get(ref(db, `rooms/${code}`));
-  if (!snap.exists()) {
-    showError('Room tidak ditemukan!');
-    return;
-  }
+  const brandDuck = $("brandDuck");
+  const joinDuck = $("joinDuck");
+  const roomPill = $("roomPill");
+  const connPill = $("connPill");
+  const connText = $("connText");
+  const offlineBanner = $("offlineBanner");
+  const btnMute = $("btnMute");
+  const muteIcon = $("muteIcon");
+  const toastStack = $("toastStack");
+  const reactionLayer = $("reactionLayer");
+  const confettiCanvas = $("confettiCanvas");
 
-  const meta = snap.child('meta').val();
-  if (meta.status !== 'lobby') {
-    showError('Game sudah dimulai atau selesai!');
-    return;
-  }
+  const countdownOverlay = $("countdownOverlay");
+  const countdownNum = $("countdownNum");
+  const countdownSub = $("countdownSub");
 
-  pState.roomCode = code;
-  document.getElementById('playerRoomCode').textContent = code;
+  const joinForm = $("joinForm");
+  const roomCodeInput = $("roomCodeInput");
+  const btnJoinRoom = $("btnJoinRoom");
+  const joinError = $("joinError");
 
-  // Show teams
-  const teams = snap.child('teams').val() || {};
-  const maxPerTeam = meta.maxPerTeam || 5;
-  const players = snap.child('players').val() || {};
+  const btnBackToJoin = $("btnBackToJoin");
+  const playerRoomCode = $("playerRoomCode");
+  const teamSelectList = $("teamSelectList");
+  const teamError = $("teamError");
 
-  const teamList = document.getElementById('teamSelectList');
-  teamList.innerHTML = Object.entries(teams).map(([id, t]) => {
-    const count = Object.values(players).filter(p => p.teamId === id).length;
-    const full = count >= maxPerTeam;
-    return `
-      <div class="team-select-item ${full ? 'full' : ''}" style="border-color:${t.color}" 
-           onclick="${full ? '' : `selectTeam('${id}','${esc(t.name)}','${t.color}')`}">
-        <div class="tsi-color" style="background:${t.color}"></div>
-        <div class="tsi-info">
-          <span class="tsi-name">${esc(t.name)}</span>
-          <span class="tsi-id">${id.substr(-4).toUpperCase()}</span>
-        </div>
-        <div class="tsi-count">${count}/${maxPerTeam} ${full ? '🔒' : ''}</div>
-      </div>
-    `;
-  }).join('');
+  const btnBackToTeam = $("btnBackToTeam");
+  const selectedTeamChip = $("selectedTeamChip");
+  const chosenTeamDuck = $("chosenTeamDuck");
+  const selectedTeamName = $("selectedTeamName");
+  const nameForm = $("nameForm");
+  const playerNameInput = $("playerNameInput");
+  const btnConfirmName = $("btnConfirmName");
+  const nameError = $("nameError");
 
-  switchPView('p-view-team');
-};
+  const waitTeamDuck = $("waitTeamDuck");
+  const waitPlayerName = $("waitPlayerName");
+  const waitTeamName = $("waitTeamName");
+  const waitTeamId = $("waitTeamId");
+  const waitTeamCount = $("waitTeamCount");
+  const waitTotalCount = $("waitTotalCount");
+  const btnLeaveLobby = $("btnLeaveLobby");
 
-window.selectTeam = function(teamId, teamName, color) {
-  pState.selectedTeam = { id: teamId, name: teamName, color };
-  document.getElementById('selectedTeamName').textContent = teamName;
-  document.getElementById('selectedTeamName').style.color = color;
-  switchPView('p-view-name');
-  setTimeout(() => document.getElementById('playerNameInput').focus(), 100);
-};
+  const qHudDot = $("qHudDot");
+  const qHudTeam = $("qHudTeam");
+  const qHudStreak = $("qHudStreak");
+  const qHudScore = $("qHudScore");
+  const playerTimerBar = $("playerTimerBar");
+  const pQNum = $("pQNum");
+  const pTotalQ = $("pTotalQ");
+  const qFeverBadge = $("qFeverBadge");
+  const pTimerNum = $("pTimerNum");
+  const pQuestionText = $("pQuestionText");
+  const pOptions = $("pOptions");
+  const pAnsweredMsg = $("pAnsweredMsg");
+  const pResultFeedback = $("pResultFeedback");
+  const btnPeekRace = $("btnPeekRace");
+  const qReactionBar = $("qReactionBar");
 
-window.confirmName = async function() {
-  const name = document.getElementById('playerNameInput').value.trim();
-  if (!name) return;
-  pState.playerName = name;
+  const rHudDot = $("rHudDot");
+  const rHudTeam = $("rHudTeam");
+  const rHudStreak = $("rHudStreak");
+  const rHudScore = $("rHudScore");
+  const pRaceQNum = $("pRaceQNum");
+  const pRaceTotalQ = $("pRaceTotalQ");
+  const pRaceStatus = $("pRaceStatus");
+  const pLanes = $("pLanes");
+  const yourTeamBadge = $("yourTeamBadge");
+  const btnBackToQuestion = $("btnBackToQuestion");
 
-  // Register player
-  await set(ref(db, `rooms/${pState.roomCode}/players/${uid}`), {
-    name: name,
-    teamId: pState.selectedTeam.id,
-    joinedAt: now()
+  const pYourResult = $("pYourResult");
+  const pPersonalStats = $("pPersonalStats");
+  const pFinalStandings = $("pFinalStandings");
+  const btnPlayAgain = $("btnPlayAgain");
+
+  // ===== INITIAL STATIC UI =====
+  brandDuck.innerHTML = duckSVG(COLORS[0], 0);
+  joinDuck.innerHTML = duckSVG(COLORS[0], 1);
+  renderReactionBars();
+  updateMuteUI();
+  window.addEventListener("pageshow", updateMuteUI);
+
+  btnMute.addEventListener("click", () => {
+    toggleMute();
+    updateMuteUI();
   });
 
-  // Add to team members
-  await update(ref(db, `rooms/${pState.roomCode}/teams/${pState.selectedTeam.id}`), {
-    members: { [uid]: true }
-  });
+  // ===== HELPER UTILITIES =====
+  function updateMuteUI() {
+    const muted = isMuted();
+    muteIcon.textContent = muted ? "🔇" : "🔊";
+    btnMute.setAttribute("aria-pressed", String(muted));
+    btnMute.setAttribute("aria-label", muted ? "Aktifkan efek suara" : "Matikan efek suara");
+  }
 
-  // Show waiting
-  document.getElementById('waitTeamName').textContent = pState.selectedTeam.name;
-  document.getElementById('waitTeamId').textContent = `ID: ${pState.selectedTeam.id.substr(-4).toUpperCase()}`;
-  document.getElementById('waitTeamId').style.borderColor = pState.selectedTeam.color;
-  switchPView('p-view-waiting');
+  function vibrate(pattern) {
+    try {
+      if (navigator.vibrate) navigator.vibrate(pattern);
+    } catch (_) {}
+  }
 
-  // Listen for game start
-  onValue(ref(db, `rooms/${pState.roomCode}/meta/status`), snap => {
-    const status = snap.val();
-    if (status === 'active') {
-      startListeningQuestions();
-    } else if (status === 'finished') {
-      showPlayerResults();
+  function parseIndex(val) {
+    if (val === null || val === undefined || val === "") return -1;
+    const n = Number(val);
+    return Number.isInteger(n) && n >= 0 ? n : -1;
+  }
+
+  function getTeamVariant(team, fallbackIdx = 0) {
+    if (Number.isInteger(team?.variant)) return team.variant;
+    const colorIdx = COLORS.indexOf(safeColor(team?.color, ""));
+    return colorIdx >= 0 ? colorIdx : fallbackIdx;
+  }
+
+  function getMemberCount(playersObj, teamId) {
+    return Object.values(playersObj || {}).filter(p => p && p.teamId === teamId).length;
+  }
+
+  function switchPView(viewId) {
+    document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+    const target = $(viewId);
+    if (target) target.classList.add("active");
+    pState.activeView = viewId;
+  }
+
+  const errorTimers = new WeakMap();
+  function showInlineError(el, msg) {
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(errorTimers.get(el));
+    errorTimers.set(el, setTimeout(() => el.classList.remove("show"), 4000));
+  }
+
+  function hideInlineError(el) {
+    if (!el) return;
+    clearTimeout(errorTimers.get(el));
+    el.classList.remove("show");
+  }
+
+  function showToast(msg, variantClass = "") {
+    const el = document.createElement("div");
+    el.className = `toast ${variantClass}`.trim();
+    el.textContent = msg;
+    toastStack.appendChild(el);
+    while (toastStack.children.length > 3) {
+      toastStack.firstChild.remove();
+    }
+    setTimeout(() => el.remove(), 2700);
+  }
+
+  function spawnFloatingReaction(emoji) {
+    if (reactionLayer.children.length > 14) {
+      reactionLayer.firstChild.remove();
+    }
+    const el = document.createElement("span");
+    el.className = "floating-reaction";
+    el.textContent = emoji;
+    el.style.left = `${10 + Math.random() * 80}%`;
+    el.style.animationDuration = `${2 + Math.random() * 0.7}s`;
+    reactionLayer.appendChild(el);
+    setTimeout(() => el.remove(), 2800);
+  }
+
+  function renderReactionBars() {
+    document.querySelectorAll("[data-reaction-bar]").forEach(bar => {
+      bar.innerHTML = REACTIONS.map(emoji =>
+        `<button type="button" class="reaction-btn" data-emoji="${esc(emoji)}" aria-label="Kirim reaksi ${esc(emoji)}">${esc(emoji)}</button>`
+      ).join("");
+    });
+  }
+
+  document.addEventListener("click", async e => {
+    const btn = e.target.closest(".reaction-btn");
+    if (!btn) return;
+    const emoji = btn.dataset.emoji;
+    if (!emoji) return;
+    unlockAudio();
+    const t = Date.now();
+    if (t - pState.lastReactionAt < 650) return;
+    pState.lastReactionAt = t;
+
+    spawnFloatingReaction(emoji);
+    playSound("reaction");
+    vibrate(15);
+
+    if (pState.roomCode && db && uid) {
+      try {
+        await push(ref(db, `rooms/${pState.roomCode}/reactions`), {
+          emoji,
+          teamId: pState.selectedTeam?.id || "",
+          name: pState.playerName || "Pemain",
+          color: pState.selectedTeam?.color || COLORS[0],
+          at: now()
+        });
+      } catch (_) {
+        // Aman bila database.rules.json belum menambahkan izin tulis pada node reactions
+      }
     }
   });
-};
 
-function startListeningQuestions() {
-  switchPView('p-view-race');
-  renderPlayerRace();
+  function saveSession() {
+    try {
+      sessionStorage.setItem(SESSION_KEY, JSON.stringify({
+        roomCode: pState.roomCode,
+        team: pState.selectedTeam,
+        playerName: pState.playerName
+      }));
+    } catch (_) {}
+  }
 
-  onValue(ref(db, `rooms/${pState.roomCode}/meta/currentQuestion`), snap => {
-    const qIdx = snap.val();
-    if (qIdx === null || qIdx === undefined) return;
-    pState.currentQ = qIdx;
+  function loadSession() {
+    try {
+      const raw = sessionStorage.getItem(SESSION_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function clearSession() {
+    try { sessionStorage.removeItem(SESSION_KEY); } catch (_) {}
+  }
+
+  function unsubList(list) {
+    while (list.length > 0) {
+      const fn = list.pop();
+      try { fn(); } catch (_) {}
+    }
+  }
+
+  function stopQuestionTimer() {
+    clearInterval(timerInterval);
+    timerInterval = null;
+  }
+
+  function stopCountdown() {
+    clearInterval(countdownInterval);
+    countdownInterval = null;
+    lastRenderedCountdown = null;
+    pState.countdownKey = "";
+    countdownOverlay.classList.add("hidden");
+  }
+
+  function updateRoomPill(code) {
+    if (code) {
+      roomPill.textContent = `ROOM ${code}`;
+      roomPill.classList.remove("hidden");
+    } else {
+      roomPill.classList.add("hidden");
+      roomPill.textContent = "";
+    }
+  }
+
+  function updateHud() {
+    const tName = pState.selectedTeam?.name || "-";
+    const tColor = safeColor(pState.selectedTeam?.color, COLORS[0]);
+    const me = pState.players?.[uid] || {};
+    const myScore = Number(me.score ?? pState.lastScore) || 0;
+    const myStreak = Number(pState.streaks?.[pState.selectedTeam?.id] ?? me.streak ?? pState.lastStreak) || 0;
+
+    pState.lastScore = myScore;
+    pState.lastStreak = myStreak;
+
+    [
+      { dot: qHudDot, name: qHudTeam, score: qHudScore, streak: qHudStreak },
+      { dot: rHudDot, name: rHudTeam, score: rHudScore, streak: rHudStreak }
+    ].forEach(hud => {
+      hud.dot.style.background = tColor;
+      hud.name.textContent = tName;
+      hud.score.textContent = `${Math.round(myScore)} pt`;
+      if (myStreak >= 2) {
+        hud.streak.textContent = `🔥 ${myStreak}x`;
+        hud.streak.classList.remove("hidden");
+      } else {
+        hud.streak.classList.add("hidden");
+      }
+    });
+  }
+
+  function resetRoomState({ keepCodeInput = false } = {}) {
+    stopQuestionTimer();
+    stopCountdown();
+    unsubList(teamSelectUnsubs);
+    unsubList(roomUnsubs);
+    document.body.classList.remove("fever-mode");
+
+    pState.roomCode = "";
+    pState.selectedTeam = null;
+    pState.playerName = "";
+    pState.currentQ = -1;
+    pState.phase = "lobby";
+    pState.status = "lobby";
+    pState.isFever = false;
+    pState.currentQuestionData = null;
     pState.answered = false;
-    showPlayerQuestion(qIdx);
+    pState.submitting = false;
+    pState.timeUp = false;
+    pState.selectedChoice = null;
+    pState.revealedAnswer = -1;
+    pState.revealHandledForQ = -1;
+    pState.viewingRaceManually = false;
+    pState.resultsShown = false;
+    pState.teams = {};
+    pState.players = {};
+    pState.streaks = {};
+    pState.lastScore = 0;
+    pState.lastStreak = 0;
+    pState.lastUrgentSec = -1;
+    pState.roomMissingNotified = false;
+    pState.qLoadToken++;
+
+    updateRoomPill("");
+    if (!keepCodeInput) roomCodeInput.value = "";
+    btnJoinRoom.disabled = !pState.firebaseReady;
+    btnJoinRoom.textContent = pState.firebaseReady ? "Masuk Room" : "⏳ Menghubungkan...";
+    switchPView("p-view-join");
+  }
+
+  // ===== INITIALIZE FIREBASE =====
+  async function boot() {
+    try {
+      await init({ silent: true });
+      pState.firebaseReady = true;
+      btnJoinRoom.disabled = false;
+      btnJoinRoom.textContent = "Masuk Room";
+
+      onConnectionChange(online => {
+        connPill.classList.toggle("online", online);
+        connPill.classList.toggle("offline", !online);
+        connText.textContent = online ? "Online" : "Offline";
+        offlineBanner.classList.toggle("hidden", online);
+      });
+
+      const params = new URLSearchParams(window.location.search);
+      const urlRoom = (params.get("room") || "").replace(/[^a-zA-Z0-9]/g, "").toUpperCase().slice(0, 6);
+      const saved = loadSession();
+
+      if (urlRoom) {
+        roomCodeInput.value = urlRoom;
+        if (saved && saved.roomCode === urlRoom && saved.team?.id) {
+          await tryRestoreSession(saved);
+          return;
+        }
+        if (urlRoom.length === 6) {
+          await attemptJoinRoom(urlRoom);
+        }
+      } else if (saved && saved.roomCode && saved.team?.id) {
+        await tryRestoreSession(saved);
+      }
+    } catch (e) {
+      connPill.classList.add("offline");
+      connText.textContent = "Gagal";
+      btnJoinRoom.disabled = false;
+      btnJoinRoom.textContent = "Coba Hubungkan Ulang";
+      showInlineError(joinError, e?.message || "Gagal terhubung ke server game.");
+    }
+  }
+
+  async function tryRestoreSession(saved) {
+    try {
+      const snap = await get(ref(db, `rooms/${saved.roomCode}`));
+      if (!snap.exists()) {
+        clearSession();
+        return;
+      }
+      const existingPlayer = snap.child(`players/${uid}`).val();
+      const meta = snap.child("meta").val();
+      if (!existingPlayer || !meta) {
+        clearSession();
+        return;
+      }
+
+      const teamData = snap.child(`teams/${existingPlayer.teamId}`).val();
+      if (!teamData) {
+        clearSession();
+        return;
+      }
+
+      pState.roomCode = saved.roomCode;
+      pState.playerName = existingPlayer.name || saved.playerName || "Pemain";
+      pState.selectedTeam = {
+        id: existingPlayer.teamId,
+        name: teamData.name || saved.team.name,
+        color: safeColor(teamData.color || saved.team.color),
+        variant: getTeamVariant(teamData, saved.team.variant || 0)
+      };
+      pState.maxPerTeam = Number(meta.maxPerTeam) || 5;
+      pState.totalQ = Number(meta.totalQuestions) || 1;
+      pState.teams = snap.child("teams").val() || {};
+      pState.players = snap.child("players").val() || {};
+      pState.streaks = snap.child("streaks").val() || {};
+
+      roomCodeInput.value = pState.roomCode;
+      updateRoomPill(pState.roomCode);
+      prepareWaitingUI();
+      updateHud();
+      attachRoomListeners();
+      showToast("Kembali tersambung ke room!");
+    } catch (_) {
+      clearSession();
+    }
+  }
+
+  // ===== STEP 1: JOIN ROOM =====
+  roomCodeInput.addEventListener("input", () => {
+    const cleaned = roomCodeInput.value.replace(/[^a-zA-Z0-9]/g, "").toUpperCase().slice(0, 6);
+    if (roomCodeInput.value !== cleaned) roomCodeInput.value = cleaned;
+    hideInlineError(joinError);
   });
-}
 
-function showPlayerQuestion(qIdx) {
-  get(ref(db, `rooms/${pState.roomCode}/questions/${qIdx}`)).then(snap => {
-    const q = snap.val();
-    if (!q) return;
+  joinForm.addEventListener("submit", async e => {
+    e.preventDefault();
+    unlockAudio();
+    if (!pState.firebaseReady) {
+      btnJoinRoom.disabled = true;
+      btnJoinRoom.textContent = "⏳ Menghubungkan...";
+      hideInlineError(joinError);
+      await boot();
+      return;
+    }
+    const code = roomCodeInput.value.replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
+    await attemptJoinRoom(code);
+  });
 
-    document.getElementById('pQNum').textContent = qIdx + 1;
-    get(ref(db, `rooms/${pState.roomCode}/meta/totalQuestions`)).then(ts => {
-      document.getElementById('pTotalQ').textContent = ts.val() || 10;
+  async function attemptJoinRoom(code) {
+    if (code.length !== 6) {
+      showInlineError(joinError, "Kode room harus 6 karakter huruf atau angka.");
+      roomCodeInput.focus();
+      return;
+    }
+
+    btnJoinRoom.disabled = true;
+    btnJoinRoom.textContent = "Mencari room...";
+    hideInlineError(joinError);
+
+    try {
+      const snap = await get(ref(db, `rooms/${code}`));
+      if (!snap.exists()) {
+        showInlineError(joinError, "Room tidak ditemukan! Cek lagi kode dari layar Host.");
+        return;
+      }
+
+      const meta = snap.child("meta").val();
+      const players = snap.child("players").val() || {};
+      const teams = snap.child("teams").val() || {};
+
+      if (!meta || Object.keys(teams).length === 0) {
+        showInlineError(joinError, "Data room belum lengkap atau belum siap.");
+        return;
+      }
+
+      // Bila tab ini sudah terdaftar di room tersebut, langsung pulihkan sesi
+      if (players[uid] && teams[players[uid].teamId]) {
+        const ep = players[uid];
+        const t = teams[ep.teamId];
+        pState.roomCode = code;
+        pState.playerName = ep.name;
+        pState.selectedTeam = {
+          id: ep.teamId,
+          name: t.name,
+          color: safeColor(t.color),
+          variant: getTeamVariant(t, 0)
+        };
+        pState.maxPerTeam = Number(meta.maxPerTeam) || 5;
+        pState.totalQ = Number(meta.totalQuestions) || 1;
+        pState.teams = teams;
+        pState.players = players;
+        pState.streaks = snap.child("streaks").val() || {};
+        saveSession();
+        updateRoomPill(code);
+        prepareWaitingUI();
+        updateHud();
+        attachRoomListeners();
+        return;
+      }
+
+      if (meta.status !== "lobby") {
+        showInlineError(joinError, "Game sudah dimulai atau sudah selesai!");
+        return;
+      }
+
+      pState.roomCode = code;
+      pState.maxPerTeam = Number(meta.maxPerTeam) || 5;
+      pState.totalQ = Number(meta.totalQuestions) || 1;
+      pState.teams = teams;
+      pState.players = players;
+
+      playerRoomCode.textContent = `ROOM ${code}`;
+      updateRoomPill(code);
+      playSound("pop");
+      renderTeamSelection();
+      startTeamSelectListeners();
+      switchPView("p-view-team");
+    } catch (e) {
+      showInlineError(joinError, "Gagal mengecek room: " + (e?.message || "masalah jaringan"));
+    } finally {
+      btnJoinRoom.disabled = false;
+      btnJoinRoom.textContent = "Masuk Room";
+    }
+  }
+
+  // ===== STEP 2: TEAM SELECT (LIVE COUNTS) =====
+  function startTeamSelectListeners() {
+    unsubList(teamSelectUnsubs);
+    const code = pState.roomCode;
+
+    teamSelectUnsubs.push(onValue(ref(db, `rooms/${code}/teams`), snap => {
+      pState.teams = snap.val() || {};
+      if (pState.activeView === "p-view-team") renderTeamSelection();
+    }));
+
+    teamSelectUnsubs.push(onValue(ref(db, `rooms/${code}/players`), snap => {
+      pState.players = snap.val() || {};
+      if (pState.activeView === "p-view-team") renderTeamSelection();
+    }));
+
+    teamSelectUnsubs.push(onValue(ref(db, `rooms/${code}/meta/status`), snap => {
+      const st = snap.val();
+      if (!st && pState.activeView === "p-view-team") {
+        showToast("Room telah ditutup Host.");
+        resetRoomState();
+      } else if (st && st !== "lobby" && (pState.activeView === "p-view-team" || pState.activeView === "p-view-name")) {
+        showToast("Game keburu dimulai oleh Host!");
+        resetRoomState();
+      }
+    }));
+  }
+
+  function renderTeamSelection() {
+    const entries = Object.entries(pState.teams || {}).filter(([, t]) => t && typeof t === "object");
+    if (entries.length === 0) {
+      teamSelectList.innerHTML = `<p class="empty">Belum ada tim tersedia.</p>`;
+      return;
+    }
+
+    teamSelectList.innerHTML = entries.map(([id, t], idx) => {
+      const count = getMemberCount(pState.players, id);
+      const full = count >= pState.maxPerTeam;
+      const color = safeColor(t.color, COLORS[idx % COLORS.length]);
+      const variant = getTeamVariant(t, idx);
+      return `
+        <button type="button"
+                class="team-select-item ${full ? "full" : ""}"
+                data-team-id="${esc(id)}"
+                style="border-left-color:${color}"
+                role="listitem"
+                ${full ? "disabled aria-disabled='true'" : ""}>
+          <span class="tsi-duck" aria-hidden="true">${duckSVG(color, variant)}</span>
+          <span class="tsi-info">
+            <span class="tsi-name" style="color:${color}">${esc(t.name || "Tim")}</span>
+            <span class="tsi-id">ID: ${esc(getTeamShortId(id))}</span>
+          </span>
+          <span class="tsi-count">${count}/${pState.maxPerTeam} ${full ? "🔒" : ""}</span>
+        </button>
+      `;
+    }).join("");
+  }
+
+  teamSelectList.addEventListener("click", e => {
+    const btn = e.target.closest(".team-select-item");
+    if (!btn || btn.disabled || btn.classList.contains("full")) return;
+
+    const teamId = btn.dataset.teamId;
+    const t = pState.teams?.[teamId];
+    if (!t) return;
+
+    const idx = Object.keys(pState.teams).indexOf(teamId);
+    const color = safeColor(t.color, COLORS[Math.max(0, idx) % COLORS.length]);
+    const variant = getTeamVariant(t, Math.max(0, idx));
+
+    pState.selectedTeam = { id: teamId, name: t.name || "Tim", color, variant };
+    selectedTeamName.textContent = pState.selectedTeam.name;
+    selectedTeamName.style.color = color;
+    selectedTeamChip.textContent = `ID: ${getTeamShortId(teamId)}`;
+    selectedTeamChip.style.borderColor = color;
+    selectedTeamChip.style.color = color;
+    chosenTeamDuck.innerHTML = duckSVG(color, variant);
+
+    hideInlineError(nameError);
+    playSound("select");
+    switchPView("p-view-name");
+    setTimeout(() => playerNameInput.focus(), 100);
+  });
+
+  btnBackToJoin.addEventListener("click", () => {
+    unsubList(teamSelectUnsubs);
+    resetRoomState({ keepCodeInput: true });
+  });
+
+  btnBackToTeam.addEventListener("click", () => {
+    hideInlineError(nameError);
+    renderTeamSelection();
+    switchPView("p-view-team");
+  });
+
+  // ===== STEP 3: CONFIRM NAME =====
+  playerNameInput.addEventListener("input", () => hideInlineError(nameError));
+
+  nameForm.addEventListener("submit", async e => {
+    e.preventDefault();
+    unlockAudio();
+
+    const cleanedName = playerNameInput.value.replace(/\s+/g, " ").trim().slice(0, 20);
+    if (!cleanedName) {
+      showInlineError(nameError, "Masukkan nama panggilan kamu dulu!");
+      playerNameInput.focus();
+      return;
+    }
+
+    if (!pState.selectedTeam || !pState.roomCode) {
+      showInlineError(nameError, "Tim belum dipilih.");
+      return;
+    }
+
+    btnConfirmName.disabled = true;
+    btnConfirmName.textContent = "Bergabung...";
+    hideInlineError(nameError);
+
+    try {
+      const code = pState.roomCode;
+      const teamId = pState.selectedTeam.id;
+
+      // Re-validasi kuota & status room agar tidak ada race condition
+      const [metaSnap, playersSnap, teamSnap] = await Promise.all([
+        get(ref(db, `rooms/${code}/meta`)),
+        get(ref(db, `rooms/${code}/players`)),
+        get(ref(db, `rooms/${code}/teams/${teamId}`))
+      ]);
+
+      const meta = metaSnap.val();
+      const players = playersSnap.val() || {};
+      const team = teamSnap.val();
+
+      if (!meta || !team) {
+        showInlineError(nameError, "Room atau tim sudah tidak tersedia.");
+        return;
+      }
+
+      if (meta.status !== "lobby" && !players[uid]) {
+        showInlineError(nameError, "Maaf, game keburu dimulai oleh Host.");
+        return;
+      }
+
+      const maxP = Number(meta.maxPerTeam) || pState.maxPerTeam || 5;
+      const existingInTeam = players[uid]?.teamId === teamId;
+      const currentCount = getMemberCount(players, teamId);
+      if (!existingInTeam && currentCount >= maxP) {
+        showInlineError(nameError, "Tim ini baru saja penuh! Silakan pilih tim lain.");
+        renderTeamSelection();
+        setTimeout(() => switchPView("p-view-team"), 900);
+        return;
+      }
+
+      pState.playerName = cleanedName;
+      pState.maxPerTeam = maxP;
+      pState.totalQ = Number(meta.totalQuestions) || pState.totalQ;
+
+      // Tulis player record & tambahkan anggota secara atomic (tidak menimpa member lain!)
+      await set(ref(db, `rooms/${code}/players/${uid}`), {
+        name: cleanedName,
+        teamId,
+        joinedAt: now()
+      });
+      await set(ref(db, `rooms/${code}/teams/${teamId}/members/${uid}`), true);
+
+      unsubList(teamSelectUnsubs);
+      saveSession();
+      playSound("join");
+      vibrate(30);
+
+      prepareWaitingUI();
+      updateHud();
+      switchPView("p-view-waiting");
+      attachRoomListeners();
+    } catch (err) {
+      showInlineError(nameError, "Gagal masuk lobby: " + (err?.message || "cek koneksi"));
+    } finally {
+      btnConfirmName.disabled = false;
+      btnConfirmName.textContent = "🚀 Masuk ke Lobby";
+    }
+  });
+
+  function prepareWaitingUI() {
+    const team = pState.selectedTeam;
+    if (!team) return;
+    waitPlayerName.textContent = pState.playerName;
+    waitTeamName.textContent = team.name;
+    waitTeamName.style.color = team.color;
+    waitTeamId.textContent = `ID TIM: ${getTeamShortId(team.id)}`;
+    waitTeamId.style.borderColor = team.color;
+    waitTeamDuck.innerHTML = duckSVG(team.color, team.variant);
+    updateWaitingCounts();
+  }
+
+  function updateWaitingCounts() {
+    const totalPlayers = Object.keys(pState.players || {}).length;
+    const teamCount = pState.selectedTeam ? getMemberCount(pState.players, pState.selectedTeam.id) : 0;
+    waitTeamCount.textContent = `👥 ${teamCount}/${pState.maxPerTeam} di timmu`;
+    waitTotalCount.textContent = `🎮 ${totalPlayers} pemain di room`;
+  }
+
+  btnLeaveLobby.addEventListener("click", () => {
+    clearSession();
+    resetRoomState({ keepCodeInput: true });
+  });
+
+  // ===== REALTIME ROOM LISTENERS (SATU LISTENER META TERPUSAT) =====
+  function attachRoomListeners() {
+    unsubList(roomUnsubs);
+    const code = pState.roomCode;
+
+    roomUnsubs.push(onValue(ref(db, `rooms/${code}/meta`), snap => {
+      handleMetaUpdate(snap.val());
+    }));
+
+    roomUnsubs.push(onValue(ref(db, `rooms/${code}/teams`), snap => {
+      pState.teams = snap.val() || {};
+      const myTeamData = pState.teams[pState.selectedTeam?.id];
+      if (myTeamData && pState.selectedTeam) {
+        pState.selectedTeam.name = myTeamData.name || pState.selectedTeam.name;
+        pState.selectedTeam.color = safeColor(myTeamData.color, pState.selectedTeam.color);
+        pState.selectedTeam.variant = getTeamVariant(myTeamData, pState.selectedTeam.variant);
+      }
+      if (pState.activeView === "p-view-race") {
+        renderPlayerRace();
+      }
+    }));
+
+    roomUnsubs.push(onValue(ref(db, `rooms/${code}/players`), snap => {
+      pState.players = snap.val() || {};
+      updateWaitingCounts();
+      updateHud();
+      if (pState.phase === "reveal" && pState.revealHandledForQ === pState.currentQ) {
+        refreshRevealPointsText();
+      }
+    }));
+
+    roomUnsubs.push(onValue(ref(db, `rooms/${code}/streaks`), snap => {
+      pState.streaks = snap.val() || {};
+      updateHud();
+      if (pState.activeView === "p-view-race") {
+        renderPlayerRace();
+      }
+    }));
+  }
+
+  function handleMetaUpdate(meta) {
+    if (!meta) {
+      if (!pState.roomMissingNotified) {
+        pState.roomMissingNotified = true;
+        clearSession();
+        showToast("Room ditutup oleh Host.");
+        resetRoomState();
+      }
+      return;
+    }
+
+    const prevFever = pState.isFever;
+    pState.totalQ = Number(meta.totalQuestions) || pState.totalQ || 1;
+    pState.isFever = Boolean(meta.isFever);
+    pState.status = meta.status || "lobby";
+    document.body.classList.toggle("fever-mode", pState.isFever && meta.status === "active");
+
+    pTotalQ.textContent = pState.totalQ;
+    pRaceTotalQ.textContent = pState.totalQ;
+    qFeverBadge.classList.toggle("hidden", !pState.isFever);
+
+    if (pState.status === "lobby") {
+      stopQuestionTimer();
+      stopCountdown();
+      pState.phase = "lobby";
+      if (pState.activeView !== "p-view-waiting") {
+        prepareWaitingUI();
+        switchPView("p-view-waiting");
+      }
+      return;
+    }
+
+    if (pState.status === "countdown") {
+      stopQuestionTimer();
+      pState.phase = "countdown";
+      if (pState.activeView !== "p-view-waiting") {
+        prepareWaitingUI();
+        switchPView("p-view-waiting");
+      }
+      startCountdownOverlay(Number(meta.countdownStartedAt) || now());
+      return;
+    }
+
+    if (pState.status === "finished") {
+      stopQuestionTimer();
+      stopCountdown();
+      document.body.classList.remove("fever-mode");
+      pState.phase = "finished";
+      if (!pState.resultsShown) {
+        pState.resultsShown = true;
+        showPlayerResults();
+      }
+      return;
+    }
+
+    // Status === 'active'
+    stopCountdown();
+    const qIdx = parseIndex(meta.currentQuestion);
+    if (qIdx < 0) return;
+
+    const phase = meta.phase || "question";
+    const revealedAnswer = parseIndex(meta.revealedAnswer);
+    const qStart = Number(meta.questionStartedAt) || now();
+    const qDur = Math.max(5, Number(meta.questionDuration) || DURATION);
+    const qChanged = qIdx !== pState.currentQ;
+
+    if (qChanged) {
+      pState.currentQ = qIdx;
+      pState.phase = phase;
+      pState.revealedAnswer = revealedAnswer;
+      pState.answered = false;
+      pState.submitting = false;
+      pState.timeUp = false;
+      pState.selectedChoice = null;
+      pState.revealHandledForQ = -1;
+      pState.viewingRaceManually = false;
+      pState.lastUrgentSec = -1;
+
+      if (pState.isFever && !prevFever) {
+        showToast("🔥 FEVER MODE! Poin 2×!", "fever-toast");
+        playSound("fever");
+      }
+
+      loadQuestion(qIdx, qStart, qDur);
+    } else {
+      pState.phase = phase;
+      if (revealedAnswer >= 0) pState.revealedAnswer = revealedAnswer;
+      if (pState.isFever && !prevFever && phase === "question") {
+        showToast("🔥 FEVER MODE! Poin 2×!", "fever-toast");
+        playSound("fever");
+      }
+    }
+
+    if (phase === "question") {
+      btnPeekRace.classList.toggle("hidden", !pState.answered);
+      btnBackToQuestion.classList.toggle("hidden", false);
+      qReactionBar.classList.toggle("hidden", !pState.answered);
+      pRaceStatus.textContent = "⏳ Soal Berlangsung";
+
+      if (pState.viewingRaceManually && pState.answered) {
+        renderPlayerRace();
+        switchPView("p-view-race");
+      } else if (!qChanged) {
+        switchPView("p-view-question");
+      }
+      if (!qChanged && !pState.timeUp) {
+        startQuestionTimer(qStart, qDur);
+      }
+    } else if (phase === "reveal") {
+      stopQuestionTimer();
+      pRaceStatus.textContent = "💡 Jawaban Dibuka";
+      btnPeekRace.classList.remove("hidden");
+      qReactionBar.classList.remove("hidden");
+      if (!pState.viewingRaceManually) {
+        switchPView("p-view-question");
+      }
+      if (pState.currentQuestionData) {
+        applyRevealUI();
+      }
+    } else if (phase === "race") {
+      stopQuestionTimer();
+      pState.viewingRaceManually = false;
+      pRaceStatus.textContent = "🏇 Bebek Melaju!";
+      btnBackToQuestion.classList.add("hidden");
+      renderPlayerRace();
+      switchPView("p-view-race");
+    }
+  }
+
+  function startCountdownOverlay(startedAt) {
+    const key = String(startedAt);
+    if (pState.countdownKey === key && countdownInterval) return;
+    stopCountdown();
+    pState.countdownKey = key;
+    countdownOverlay.classList.remove("hidden");
+
+    const tick = () => {
+      const elapsedSec = (now() - startedAt) / 1000;
+      const remain = Math.ceil(3 - elapsedSec);
+      const displayVal = remain > 0 ? String(remain) : "QUACK!";
+
+      if (lastRenderedCountdown !== displayVal) {
+        lastRenderedCountdown = displayVal;
+        countdownNum.textContent = displayVal;
+        countdownSub.textContent = remain > 0 ? "Siap di garis start..." : "Balapan dimulai!";
+        countdownNum.style.animation = "none";
+        void countdownNum.offsetWidth;
+        countdownNum.style.animation = "";
+
+        if (remain > 0) {
+          playSound("countdown");
+        } else {
+          playSound("go");
+          vibrate([40, 40, 80]);
+        }
+      }
+    };
+
+    tick();
+    countdownInterval = setInterval(tick, 100);
+  }
+
+  // ===== QUESTION SCREEN =====
+  async function loadQuestion(qIdx, qStart, qDur) {
+    const token = ++pState.qLoadToken;
+    pQNum.textContent = qIdx + 1;
+    pTotalQ.textContent = pState.totalQ;
+    pQuestionText.textContent = "Memuat soal...";
+    pOptions.innerHTML = "";
+    pAnsweredMsg.classList.add("hidden");
+    pResultFeedback.classList.add("hidden");
+    btnPeekRace.classList.add("hidden");
+    qReactionBar.classList.add("hidden");
+    pState.currentQuestionData = null;
+
+    if (!pState.viewingRaceManually) {
+      switchPView("p-view-question");
+    }
+
+    try {
+      const [qSnap, existingAnsSnap] = await Promise.all([
+        get(ref(db, `rooms/${pState.roomCode}/questions/${qIdx}`)),
+        get(ref(db, `rooms/${pState.roomCode}/answers/${qIdx}/${uid}`))
+      ]);
+
+      if (token !== pState.qLoadToken) return;
+      const q = qSnap.val();
+      if (!q) {
+        pQuestionText.textContent = "Menunggu soal berikutnya dari Host...";
+        return;
+      }
+
+      pState.currentQuestionData = q;
+      pQuestionText.textContent = q.q || "Pertanyaan";
+
+      const opts = Array.isArray(q.options) ? q.options : [];
+      pOptions.innerHTML = opts.map((opt, i) => `
+        <button type="button"
+                class="p-option-btn opt-color-${i % 4}"
+                data-choice="${i}"
+                id="pOpt${i}">
+          <span class="po-letter">
+            <span class="po-shape" aria-hidden="true">${OPTION_SHAPES[i % OPTION_SHAPES.length]}</span>
+            <span>${OPTION_LETTERS[i] || i + 1}</span>
+          </span>
+          <span class="po-text">${esc(opt)}</span>
+        </button>
+      `).join("");
+
+      const existingAns = existingAnsSnap.val();
+      if (existingAns && Number.isInteger(Number(existingAns.choice))) {
+        pState.answered = true;
+        pState.selectedChoice = Number(existingAns.choice);
+        lockOptionButtons(pState.selectedChoice);
+        pAnsweredMsg.textContent = "✅ Jawabanmu sudah terkirim!";
+        pAnsweredMsg.classList.remove("hidden");
+        btnPeekRace.classList.remove("hidden");
+        qReactionBar.classList.remove("hidden");
+      }
+
+      updateHud();
+      const duration = Math.max(5, Number(qDur) || Number(q.timeLimit) || DURATION);
+
+      if (pState.phase === "reveal") {
+        stopQuestionTimer();
+        playerTimerBar.style.width = "0%";
+        pTimerNum.textContent = "⏱ 0s";
+        applyRevealUI();
+      } else if (pState.phase === "race") {
+        stopQuestionTimer();
+        renderPlayerRace();
+        switchPView("p-view-race");
+      } else {
+        startQuestionTimer(qStart, duration);
+      }
+    } catch (_) {
+      if (token !== pState.qLoadToken) return;
+      pQuestionText.textContent = "Gagal memuat soal. Cek koneksi internet.";
+    }
+  }
+
+  function startQuestionTimer(startedAt, durationSec) {
+    stopQuestionTimer();
+    const updateBar = () => {
+      const elapsed = Math.max(0, (now() - startedAt) / 1000);
+      const remaining = Math.max(0, durationSec - elapsed);
+      const pct = Math.max(0, Math.min(100, (remaining / durationSec) * 100));
+      const secCeil = Math.ceil(remaining);
+
+      playerTimerBar.style.width = `${pct}%`;
+      pTimerNum.textContent = `⏱ ${secCeil}s`;
+
+      const isUrgent = remaining <= 5 && remaining > 0;
+      playerTimerBar.classList.toggle("urgent", isUrgent);
+      pTimerNum.classList.toggle("urgent", isUrgent);
+
+      if (isUrgent && !pState.answered && secCeil !== pState.lastUrgentSec) {
+        pState.lastUrgentSec = secCeil;
+        playSound("urgent");
+      }
+
+      if (remaining <= 0) {
+        stopQuestionTimer();
+        pState.timeUp = true;
+        if (!pState.answered && pState.phase === "question") {
+          disableAllOptions();
+          pAnsweredMsg.textContent = "⏰ Waktu habis! Menunggu Host membuka jawaban...";
+          pAnsweredMsg.classList.remove("hidden");
+          btnPeekRace.classList.remove("hidden");
+          qReactionBar.classList.remove("hidden");
+        }
+      }
+    };
+
+    updateBar();
+    timerInterval = setInterval(updateBar, 100);
+  }
+
+  function disableAllOptions() {
+    pOptions.querySelectorAll(".p-option-btn").forEach(b => {
+      b.disabled = true;
     });
-    document.getElementById('pQuestionText').textContent = q.q;
-    document.getElementById('pAnsweredMsg').classList.add('hidden');
+  }
 
-    const optsDiv = document.getElementById('pOptions');
-    optsDiv.innerHTML = q.options.map((opt, i) => `
-      <button class="p-option-btn" onclick="submitAnswer(${i})" id="pOpt${i}">
-        <span class="po-letter">${['A','B','C','D'][i]}</span>
-        <span class="po-text">${esc(opt)}</span>
-      </button>
-    `).join('');
+  function lockOptionButtons(selectedIdx) {
+    pOptions.querySelectorAll(".p-option-btn").forEach(b => {
+      b.disabled = true;
+      const idx = Number(b.dataset.choice);
+      b.classList.toggle("selected", idx === selectedIdx);
+    });
+  }
 
-    // Timer bar animation
-    const duration = q.timeLimit || 20;
-    const bar = document.getElementById('playerTimerBar');
-    bar.style.transition = 'none';
-    bar.style.width = '100%';
-    requestAnimationFrame(() => {
-      bar.style.transition = `width ${duration}s linear`;
-      bar.style.width = '0%';
+  pOptions.addEventListener("click", async e => {
+    const btn = e.target.closest(".p-option-btn");
+    if (!btn || btn.disabled) return;
+    unlockAudio();
+
+    if (pState.answered || pState.submitting || pState.timeUp || pState.phase !== "question") return;
+    const choice = Number(btn.dataset.choice);
+    if (!Number.isInteger(choice)) return;
+
+    pState.submitting = true;
+    pState.selectedChoice = choice;
+    lockOptionButtons(choice);
+
+    try {
+      await set(ref(db, `rooms/${pState.roomCode}/answers/${pState.currentQ}/${uid}`), {
+        choice,
+        at: now()
+      });
+      pState.answered = true;
+      playSound("lock");
+      vibrate(30);
+      pAnsweredMsg.textContent = "✅ Jawaban terkirim! Menunggu hasil...";
+      pAnsweredMsg.classList.remove("hidden");
+      btnPeekRace.classList.remove("hidden");
+      qReactionBar.classList.remove("hidden");
+    } catch (err) {
+      // Mungkin jawaban sudah tersimpan sebelumnya (rule !data.exists())
+      try {
+        const snap = await get(ref(db, `rooms/${pState.roomCode}/answers/${pState.currentQ}/${uid}`));
+        if (snap.exists()) {
+          pState.answered = true;
+          pState.selectedChoice = Number(snap.val().choice);
+          lockOptionButtons(pState.selectedChoice);
+          pAnsweredMsg.textContent = "✅ Jawabanmu sudah tercatat!";
+          pAnsweredMsg.classList.remove("hidden");
+          btnPeekRace.classList.remove("hidden");
+          qReactionBar.classList.remove("hidden");
+          return;
+        }
+      } catch (_) {}
+
+      // Bila benar-benar gagal jaringan, izinkan coba lagi
+      pState.selectedChoice = null;
+      pOptions.querySelectorAll(".p-option-btn").forEach(b => {
+        b.disabled = false;
+        b.classList.remove("selected");
+      });
+      showToast("Gagal mengirim jawaban, coba ketuk lagi!");
+    } finally {
+      pState.submitting = false;
+    }
+  });
+
+  function applyRevealUI() {
+    const q = pState.currentQuestionData;
+    const correctIdx = pState.revealedAnswer >= 0
+      ? pState.revealedAnswer
+      : parseIndex(q?.answer);
+
+    pOptions.querySelectorAll(".p-option-btn").forEach(b => {
+      b.disabled = true;
+      b.classList.remove("selected");
+      const idx = Number(b.dataset.choice);
+      if (correctIdx >= 0 && idx === correctIdx) {
+        b.classList.add("is-correct");
+        b.classList.remove("is-wrong");
+      } else if (pState.selectedChoice !== null && idx === pState.selectedChoice && idx !== correctIdx) {
+        b.classList.add("is-wrong");
+      } else if (correctIdx >= 0) {
+        b.classList.add("is-wrong");
+      }
     });
 
-    switchPView('p-view-question');
+    pAnsweredMsg.classList.add("hidden");
+
+    const answeredCorrectly = correctIdx >= 0 && pState.selectedChoice === correctIdx;
+    const correctLabel = correctIdx >= 0 && q?.options?.[correctIdx]
+      ? `${OPTION_LETTERS[correctIdx] || correctIdx + 1}. ${q.options[correctIdx]}`
+      : "";
+
+    pResultFeedback.classList.remove("hidden", "correct", "wrong");
+
+    if (pState.selectedChoice === null) {
+      pResultFeedback.classList.add("wrong");
+      pResultFeedback.innerHTML = `
+        <span class="fb-title">⏰ Waktu Habis!</span>
+        <span class="fb-sub">${correctLabel ? `Jawaban benar: ${esc(correctLabel)}` : "Bersiap untuk soal berikutnya!"}</span>
+      `;
+    } else if (answeredCorrectly) {
+      pResultFeedback.classList.add("correct");
+      pResultFeedback.innerHTML = `
+        <span class="fb-title">🎉 BENAR! Bebekmu Melaju!</span>
+        <span class="fb-sub" id="fbSubText">${pState.isFever ? "🔥 Bonus Fever 2× aktif!" : "Mantap! Pertahankan streak timmu."}</span>
+      `;
+    } else {
+      pResultFeedback.classList.add("wrong");
+      pResultFeedback.innerHTML = `
+        <span class="fb-title">😅 Belum Tepat</span>
+        <span class="fb-sub">${correctLabel ? `Jawaban benar: ${esc(correctLabel)}` : "Jangan menyerah, kejar di soal berikutnya!"}</span>
+      `;
+    }
+
+    if (pState.revealHandledForQ !== pState.currentQ) {
+      pState.revealHandledForQ = pState.currentQ;
+      if (answeredCorrectly) {
+        const myStreak = Number(pState.streaks?.[pState.selectedTeam?.id] ?? pState.players?.[uid]?.streak) || 0;
+        playSound(myStreak >= 2 ? "streak" : "correct");
+        vibrate([40, 40, 80]);
+      } else {
+        playSound("wrong");
+        vibrate(120);
+      }
+      refreshRevealPointsText();
+    }
+  }
+
+  function refreshRevealPointsText() {
+    const subEl = $("fbSubText");
+    if (!subEl) return;
+    const me = pState.players?.[uid];
+    if (!me) return;
+    const gain = Number(me.lastGain);
+    if (Number.isFinite(gain) && gain > 0) {
+      const streak = Number(pState.streaks?.[pState.selectedTeam?.id] ?? me.streak) || 0;
+      const feverNote = pState.isFever ? " • Fever 2×" : "";
+      const streakNote = streak >= 2 ? ` • Streak ${streak}🔥` : "";
+      subEl.textContent = `+${Math.round(gain)} poin${feverNote}${streakNote}`;
+    }
+  }
+
+  btnPeekRace.addEventListener("click", () => {
+    pState.viewingRaceManually = true;
+    playSound("pop");
+    renderPlayerRace();
+    switchPView("p-view-race");
   });
-}
 
-window.submitAnswer = async function(choice) {
-  if (pState.answered) return;
-  pState.answered = true;
-
-  // Disable all buttons
-  document.querySelectorAll('.p-option-btn').forEach(b => b.disabled = true);
-  document.getElementById(`pOpt${choice}`).classList.add('selected');
-  document.getElementById('pAnsweredMsg').classList.remove('hidden');
-
-  await set(ref(db, `rooms/${pState.roomCode}/answers/${pState.currentQ}/${uid}`), {
-    choice: choice,
-    at: now()
+  btnBackToQuestion.addEventListener("click", () => {
+    pState.viewingRaceManually = false;
+    playSound("pop");
+    switchPView("p-view-question");
   });
-};
 
-function renderPlayerRace() {
-  onValue(ref(db, `rooms/${pState.roomCode}/teams`), snap => {
-    const teams = snap.val() || {};
-    get(ref(db, `rooms/${pState.roomCode}/meta/totalQuestions`)).then(ts => {
-      const totalQ = ts.val() || 10;
-      const maxDist = totalQ * 140;
-      const sorted = rank(teams);
+  // ===== RACE VIEW =====
+  function renderPlayerRace() {
+    const sorted = rank(pState.teams);
+    const maxDist = Math.max(FINISH_PER_Q, pState.totalQ * FINISH_PER_Q);
 
-      document.getElementById('pRaceQNum').textContent = pState.currentQ + 1;
-      document.getElementById('pRaceTotalQ').textContent = totalQ;
+    pRaceQNum.textContent = Math.max(1, pState.currentQ + 1);
+    pRaceTotalQ.textContent = pState.totalQ;
 
-      const lanesDiv = document.getElementById('pLanes');
-      lanesDiv.innerHTML = sorted.map(([id, t]) => {
-        const pct = Math.min(100, ((t.distance || 0) / maxDist) * 100);
-        const isYou = id === pState.selectedTeam?.id;
-        return `
-          <div class="p-lane ${isYou ? 'your-lane' : ''}" style="border-left:4px solid ${t.color}">
-            <div class="pl-info">
-              <span class="pl-name">${esc(t.name)} ${isYou ? '(Kamu)' : ''}</span>
-              <span class="pl-dist">${Math.round(t.distance || 0)}m</span>
-            </div>
-            <div class="pl-track">
-              <div class="pl-progress" style="width:${pct}%;background:${t.color}"></div>
-              <div class="pl-duck" style="left:${pct}%">${duckSVG(t.color)}</div>
+    const myIdx = sorted.findIndex(([id]) => id === pState.selectedTeam?.id);
+    const myDist = myIdx >= 0 ? Math.round(Number(sorted[myIdx][1].distance) || 0) : 0;
+
+    pLanes.innerHTML = sorted.map(([id, t], i) => {
+      const dist = Number(t.distance) || 0;
+      const pct = Math.max(0, Math.min(100, (dist / maxDist) * 100));
+      const isYou = id === pState.selectedTeam?.id;
+      const color = safeColor(t.color, COLORS[i % COLORS.length]);
+      const variant = getTeamVariant(t, i);
+      const streak = Number(pState.streaks?.[id] ?? t.streak) || 0;
+      const rankBadge = i === 0 ? "👑" : `#${i + 1}`;
+
+      return `
+        <div class="p-lane ${isYou ? "your-lane" : ""}" style="border-left-color:${color}">
+          <div class="pl-info">
+            <span class="pl-name" style="color:${color}">
+              ${rankBadge} ${esc(t.name || "Tim")}
+              ${isYou ? `<span class="you-tag">KAMU</span>` : ""}
+              ${streak >= 2 ? `<span class="streak-chip">🔥${streak}</span>` : ""}
+            </span>
+            <span class="pl-dist">${Math.round(dist)}m</span>
+          </div>
+          <div class="pl-track">
+            <div class="pl-progress" style="width:${pct}%; background:${color}"></div>
+            <div class="pl-duck ${pState.phase === "race" ? "duck-boost" : ""}" style="left:${pct}%">
+              ${duckSVG(color, variant)}
             </div>
           </div>
-        `;
-      }).join('');
-    });
+        </div>
+      `;
+    }).join("");
+
+    if (pState.selectedTeam) {
+      const rankText = myIdx >= 0 ? `Posisi #${myIdx + 1}` : "Berlomba";
+      yourTeamBadge.textContent = `Tim ${pState.selectedTeam.name} • ${rankText} • ${myDist}m / ${maxDist}m`;
+    }
+  }
+
+  // ===== RESULTS VIEW =====
+  async function showPlayerResults() {
+    switchPView("p-view-results");
+
+    try {
+      const [teamsSnap, playersSnap, streaksSnap] = await Promise.all([
+        get(ref(db, `rooms/${pState.roomCode}/teams`)),
+        get(ref(db, `rooms/${pState.roomCode}/players`)),
+        get(ref(db, `rooms/${pState.roomCode}/streaks`))
+      ]);
+      pState.teams = teamsSnap.val() || pState.teams;
+      pState.players = playersSnap.val() || pState.players;
+      pState.streaks = streaksSnap.val() || pState.streaks;
+    } catch (_) {}
+
+    const sorted = rank(pState.teams);
+    const myTeamId = pState.selectedTeam?.id;
+    const myRankIdx = sorted.findIndex(([id]) => id === myTeamId);
+    const myRank = myRankIdx >= 0 ? myRankIdx + 1 : sorted.length;
+    const myTeamData = myRankIdx >= 0 ? sorted[myRankIdx][1] : null;
+    const myTeamColor = safeColor(myTeamData?.color || pState.selectedTeam?.color, COLORS[0]);
+    const myTeamVariant = getTeamVariant(myTeamData, pState.selectedTeam?.variant || 0);
+    const medal = ["🥇", "🥈", "🥉"][myRank - 1] || `#${myRank || "-"}`;
+
+    pYourResult.innerHTML = `
+      <div class="your-rank">${medal}</div>
+      <div class="chosen-team-preview" aria-hidden="true">${duckSVG(myTeamColor, myTeamVariant)}</div>
+      <div class="your-team-name" style="color:${myTeamColor}">${esc(myTeamData?.name || pState.selectedTeam?.name || "Tim Kamu")}</div>
+      <div class="your-dist">${Math.round(Number(myTeamData?.distance) || 0)} meter • Peringkat ${myRank || "-"} dari ${sorted.length} tim</div>
+    `;
+
+    const me = pState.players?.[uid] || {};
+    const myScore = Math.round(Number(me.score) || 0);
+    const myCorrect = Number(me.correct) || 0;
+    const myAnswered = Number(me.answered) || 0;
+    const accuracy = myAnswered > 0 ? Math.round((myCorrect / myAnswered) * 100) : 0;
+
+    pPersonalStats.innerHTML = `
+      <div class="pstat-box">
+        <span class="pstat-val">${myScore}</span>
+        <span class="pstat-label">Skor Kamu</span>
+      </div>
+      <div class="pstat-box">
+        <span class="pstat-val">${myCorrect}/${myAnswered}</span>
+        <span class="pstat-label">Jawaban Benar</span>
+      </div>
+      <div class="pstat-box">
+        <span class="pstat-val">${accuracy}%</span>
+        <span class="pstat-label">Akurasi</span>
+      </div>
+    `;
+
+    pFinalStandings.innerHTML = sorted.map(([id, t], i) => {
+      const m = ["🥇", "🥈", "🥉"][i] || `#${i + 1}`;
+      const isYou = id === myTeamId;
+      const color = safeColor(t.color, COLORS[i % COLORS.length]);
+      return `
+        <div class="standing-row ${isYou ? "is-you" : ""}" style="border-left-color:${color}">
+          <span class="standing-rank">${m}</span>
+          <span class="standing-name">
+            ${esc(t.name || "Tim")}
+            ${isYou ? `<span class="you-tag">KAMU</span>` : ""}
+          </span>
+          <span class="standing-dist">${Math.round(Number(t.distance) || 0)}m</span>
+        </div>
+      `;
+    }).join("");
+
+    if (myRank === 1) {
+      playSound("win");
+      launchConfetti(confettiCanvas, 5200);
+    } else if (myRank <= 3) {
+      playSound("overtake");
+      launchConfetti(confettiCanvas, 3200, { particleCount: 90 });
+    } else {
+      playSound("reveal");
+    }
+  }
+
+  btnPlayAgain.addEventListener("click", () => {
+    clearSession();
+    resetRoomState();
   });
-}
 
-async function showPlayerResults() {
-  switchPView('p-view-results');
-
-  const teamsSnap = await get(ref(db, `rooms/${pState.roomCode}/teams`));
-  const teams = teamsSnap.val() || {};
-  const sorted = rank(teams);
-
-  const yourTeam = sorted.find(([id]) => id === pState.selectedTeam?.id);
-  const yourRank = sorted.findIndex(([id]) => id === pState.selectedTeam?.id) + 1;
-  const medal = ['🥇','🥈','🥉'][yourRank - 1] || `#${yourRank}`;
-
-  document.getElementById('pYourResult').innerHTML = `
-    <div class="your-rank">${medal}</div>
-    <div class="your-team-name" style="color:${pState.selectedTeam?.color}">${esc(pState.selectedTeam?.name || '')}</div>
-    <div class="your-dist">${Math.round(yourTeam?.[1]?.distance || 0)} meter</div>
-  `;
-
-  document.getElementById('pFinalStandings').innerHTML = sorted.map(([id, t], i) => {
-    const m = ['🥇','🥈','🥉'][i] || `#${i+1}`;
-    return `<div class="standing-row">
-      <span class="standing-rank">${m}</span>
-      <span class="standing-name">${esc(t.name)}</span>
-      <span class="standing-dist">${Math.round(t.distance)}m</span>
-    </div>`;
-  }).join('');
-}
-
-function switchPView(viewId) {
-  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
-  document.getElementById(viewId).classList.add('active');
-}
-
-function showError(msg) {
-  const el = document.getElementById('joinError');
-  el.textContent = msg;
-  el.classList.add('show');
-  setTimeout(() => el.classList.remove('show'), 3000);
-}
-
-Object.assign(window, {
-  joinRoom: window.joinRoom,
-  selectTeam: window.selectTeam,
-  confirmName: window.confirmName,
-  submitAnswer: window.submitAnswer
-});
+  // Start!
+  boot();
 </script>
 </body>
 </html>
