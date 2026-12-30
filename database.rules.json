@@ -15,6 +15,9 @@
           "phase": {
             ".validate": "newData.isString() && newData.val().matches(/^(lobby|countdown|question|reveal|race|finished)$/)"
           },
+          "maxTeams": {
+            ".validate": "newData.isNumber() && newData.val() >= 2 && newData.val() <= 20"
+          },
           "maxPerTeam": {
             ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 20"
           },
@@ -143,6 +146,9 @@
               "streakBonus": { ".validate": "newData.isNumber() && newData.val() >= 0" },
               "syncBonus": { ".validate": "newData.isNumber() && newData.val() >= 0" },
               "isFever": { ".validate": "newData.isBoolean()" },
+              "remainingRatio": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1" },
+              "speechText": { ".validate": "newData.isString() && newData.val().length <= 160" },
+              "speechKind": { ".validate": "newData.isString() && newData.val().matches(/^(fast|mid|teammateWrong|opponentWrong)$/)" },
               "at": { ".validate": "newData.isNumber()" }
             }
           }
@@ -188,6 +194,28 @@
             },
             "color": {
               ".validate": "newData.isString() && newData.val().matches(/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/)"
+            }
+          }
+        },
+
+        "speeches": {
+          ".write": "auth != null && root.child('rooms/'+$code+'/meta/host').val() === auth.uid",
+          "$speechId": {
+            ".validate": "newData.hasChildren(['teamId', 'text', 'kind', 'at']) && newData.child('teamId').isString() && newData.child('teamId').val().length > 0 && newData.child('teamId').val().length <= 40 && root.child('rooms/'+$code+'/teams/'+newData.child('teamId').val()+'/name').exists() && newData.child('text').isString() && newData.child('text').val().length > 0 && newData.child('text').val().length <= 160 && newData.child('kind').isString() && newData.child('kind').val().matches(/^(fast|mid|teammateWrong|opponentWrong)$/) && newData.child('at').isNumber()",
+            "actorName": {
+              ".validate": "newData.isString() && newData.val().length <= 25"
+            },
+            "actorUid": {
+              ".validate": "newData.isString() && newData.val().length <= 64"
+            },
+            "actorTeamId": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
+            },
+            "audience": {
+              ".validate": "newData.isString() && newData.val().matches(/^(all|team|opponents)$/)"
+            },
+            "durationMs": {
+              ".validate": "newData.isNumber() && newData.val() >= 1000 && newData.val() <= 10000"
             }
           }
         },

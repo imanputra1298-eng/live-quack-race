@@ -12,7 +12,6 @@
 <link rel="stylesheet" href="style.css">
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <style>
-  /* Memastikan SVG tepian sungai menjadi anak langsung .river-arena */
   .river-bank-slot {
     display: contents;
   }
@@ -162,7 +161,7 @@
     <div class="setup-header">
       <div>
         <h1 id="setupTitle">Setup Arena Balap</h1>
-        <p class="subtitle" style="margin-bottom:0">Siapkan soal kuis, pilih mode balapan, dan bentuk tim.</p>
+        <p class="subtitle" style="margin-bottom:0">Siapkan soal kuis, pilih mode balapan, dan bentuk hingga 20 tim.</p>
       </div>
       <a href="index.html" class="btn btn-ghost btn-sm">← Beranda</a>
     </div>
@@ -173,7 +172,7 @@
       <div class="mode-cards" role="radiogroup" aria-label="Pilih mode permainan">
         <button type="button" class="mode-card is-selected" data-mode="self-paced" role="radio" aria-checked="true">
           <strong>⚡ Auto-Lanjut Mandiri</strong>
-          <small>Begitu menjawab, pemain langsung lanjut ke soal berikutnya tanpa menunggu Host. Arena sungai tampil penuh di layar Host.</small>
+          <small>Begitu menjawab, pemain langsung lanjut ke soal berikutnya tanpa menunggu Host. Arena sungai &amp; balon ucapan tampil penuh di layar Host.</small>
         </button>
         <button type="button" class="mode-card" data-mode="classic" role="radio" aria-checked="false">
           <strong>🎙 Klasik (Dipandu Host)</strong>
@@ -211,9 +210,9 @@
       <div class="questions-list" id="questionsList"></div>
     </section>
 
-    <!-- Step 3: Teams -->
+    <!-- Step 3: Teams (Max 20) -->
     <section class="setup-section" aria-labelledby="secTeamsTitle">
-      <h2 id="secTeamsTitle">🦆 3. Konfigurasi Tim (Min. 2, Maks. 8)</h2>
+      <h2 id="secTeamsTitle">🦆 3. Konfigurasi Tim (<span id="teamCountLabel">0</span>/20 • Min. 2)</h2>
       <form id="teamForm" class="team-input-row" novalidate>
         <input type="text" id="teamNameInput" placeholder="Ketik nama tim lalu Enter..." maxlength="20" autocomplete="off">
         <button type="submit" id="btnAddTeam" class="btn btn-primary">+ Tambah</button>
@@ -461,23 +460,29 @@
 
 <script type="module">
   import {
-    init, uid, db, ref, set, update, get, onValue, remove,
+    init, uid, db, ref, set, update, get, onValue, push, remove,
     onConnectionChange, now, esc, safeColor, isLightColor, rank, formatTime, shuffleArray,
-    duckSVG, riverBackdropSVG, getDuckDepthStyle, getTrackPercent, computeTagAlign,
+    duckSVG, riverBackdropSVG, getDuckDepthStyle, getTrackPercent,
+    computeTagAlign, computeSpeechAlign,
     generateRoomCode, generateTeamId, getTeamShortId, getPlayerJoinURL,
-    parseKMICSVDetailed, SAMPLE, COLORS, TEAM_PRESETS, MODES, AUTO_ADVANCE_DELAY_MS,
+    parseKMICSVDetailed, SAMPLE, COLORS, TEAM_PRESETS, MODES, MAX_TEAMS,
+    AUTO_ADVANCE_DELAY_MS, SPEECH_DISPLAY_MS, getCorrectSpeechTier, pickSpeechQuote,
     OPTION_LETTERS, OPTION_SHAPES, FINISH_PER_Q, DURATION, SYNC_BONUS,
     calcPlayerScore, getStreakBonus, calcDistanceGain,
     isMuted, toggleMute, playSound, unlockAudio, launchConfetti, exportResultsCSV, downloadCSVTemplate
   } from "./app.js";
 
+  const VALID_SPEECH_KINDS = new Set(["fast", "mid", "teammateWrong", "opponentWrong"]);
+  const MAX_OPPONENT_TAUNTS_PER_WRONG = 3;
+  const OPPONENT_TAUNT_DURATION_MS = 2600;
+
   // ===== STATE =====
   const state = {
     firebaseReady: false,
-    mode: MODES.SELF_PACED,     // 'self-paced' | 'classic'
-    questions: [],              // semua soal lengkap (kunci hanya di browser Host)
-    roomQuestions: [],          // urutan soal aktif yang dipakai di room
-    teams: [],                  // [{ id, name, color, variant }]
+    mode: MODES.SELF_PACED,
+    questions: [],
+    roomQuestions: [],
+    teams: [],              // [{ id, name, color, variant, colorIdx }]
     maxPerTeam: 5,
     defaultTimer: DURATION,
     useCSVTimer: true,
@@ -491,37 +496,41 @@
     questionStartedAt: 0,
     questionDuration: DURATION,
     raceStartedAt: 0,
-    phase: "setup",             // 'setup' | 'lobby' | 'countdown' | 'question' | 'reveal' | 'race' | 'finished'
+    phase: "setup",
     isFever: false,
     gameActive: false,
     isProcessingPhase: false,
     showLabels: true,
     scoredQuestions: new Set(),
-    liveTeams: {},              // snapshot/cache teams
-    teamTotals: {},             // { [teamId]: { correct, answered } }
-    teamQCorrect: new Map(),    // teamId -> Map(qIdx -> Set(pUid))
-    players: {},                // snapshot RTDB players
-    playerStats: {},            // { [pUid]: { score, correct, answered, totalTime, streak, bestStreak, lastGain, answeredSet, finished, finishedAt } }
-    streaks: {},                // { [teamId]: number }
-    currentAnswers: {},         // mode classic: jawaban soal aktif
-    allAnswersCache: {},        // mode self-paced: snapshot semua answers
-    pendingQueue: [],           // antrean jawaban self-paced yang belum diproses
+    liveTeams: {},
+    teamTotals: {},
+    teamQCorrect: new Map(),
+    players: {},
+    playerStats: {},
+    streaks: {},
+    currentAnswers: {},
+    allAnswersCache: {},
+    pendingQueue: [],
     processedAnswerKeys: new Set(),
     inFlightAnswerKeys: new Set(),
     drainingQueue: false,
-    qStats: [],                 // [{ answered, correct }] per indeks roomQuestions
+    qStats: [],
     lastUrgentSec: -1,
     lastPlayerCount: 0,
     prevLeaderId: null,
     lastOvertakeToastAt: 0,
     reactionListenAt: 0,
     seenReactions: new Set(),
+    speechListenAt: 0,
+    seenSpeeches: new Set(),
+    lastQuoteByCat: {},
     allDoneCancelled: false
   };
 
   let lobbyUnsubs = [];
   let gameUnsubs = [];
   let reactionsUnsub = null;
+  let speechesUnsub = null;
   let answersUnsub = null;
   let questionAnsUnsub = null;
   let timerInterval = null;
@@ -529,11 +538,13 @@
   let countdownInterval = null;
   let autoRevealTimer = null;
   let allDoneTimer = null;
+  let qrFallbackScriptLoading = false;
 
   const hostRiverTracker = {
     prevDist: new Map(),
     initialized: false,
-    boostTimers: new Map()
+    boostTimers: new Map(),
+    speechTimers: new Map()
   };
 
   // ===== DOM REFS =====
@@ -573,6 +584,7 @@
 
   const teamForm = $("teamForm");
   const teamNameInput = $("teamNameInput");
+  const teamCountLabel = $("teamCountLabel");
   const presetChips = $("presetChips");
   const teamsList = $("teamsList");
   const maxPerTeamInput = $("maxPerTeam");
@@ -819,6 +831,60 @@
     return state.playerStats[pUid];
   }
 
+  // Pilih kutipan unik dari bank kata app.js
+  function nextQuote(category) {
+    const q = pickSpeechQuote(category, state.lastQuoteByCat[category] || "");
+    if (q) state.lastQuoteByCat[category] = q;
+    return q;
+  }
+
+  // Siapkan payload balon ucapan sesuai aturan database.rules.json
+  function queueSpeech(updates, code, {
+    teamId,
+    text,
+    kind,
+    actorName = "",
+    actorUid = "",
+    actorTeamId = "",
+    audience = "all",
+    durationMs = SPEECH_DISPLAY_MS,
+    at = now()
+  }) {
+    if (!teamId || !text || !VALID_SPEECH_KINDS.has(kind)) return null;
+    if (!state.liveTeams[teamId] && !state.teams.some(t => t.id === teamId)) return null;
+
+    const speechKey = push(ref(db, `rooms/${code}/speeches`)).key;
+    if (!speechKey) return null;
+
+    const payload = {
+      teamId,
+      text: String(text).slice(0, 160),
+      kind,
+      at,
+      audience,
+      durationMs: Math.max(1000, Math.min(10000, Math.round(durationMs)))
+    };
+    if (actorName) payload.actorName = String(actorName).slice(0, 25);
+    if (actorUid) payload.actorUid = String(actorUid).slice(0, 64);
+    if (actorTeamId) payload.actorTeamId = String(actorTeamId).slice(0, 40);
+
+    updates[`rooms/${code}/speeches/${speechKey}`] = payload;
+    return speechKey;
+  }
+
+  // Pilih tim lawan yang jaraknya benar-benar di belakang tim penjawab salah
+  function getTrailingOpponentTeamIds(teamsObj, wrongTeamId, limit = MAX_OPPONENT_TAUNTS_PER_WRONG) {
+    const wrongTeam = teamsObj?.[wrongTeamId];
+    if (!wrongTeam) return [];
+    const wrongDist = Number(wrongTeam.distance) || 0;
+    const behind = rank(teamsObj)
+      .filter(([id, t]) => id !== wrongTeamId && (Number(t?.distance) || 0) < wrongDist - 0.001)
+      .map(([id]) => id);
+
+    if (behind.length <= limit) return behind;
+    return shuffleArray(behind).slice(0, limit);
+  }
+
   async function copyText(text, okMsg) {
     try {
       await navigator.clipboard.writeText(text);
@@ -867,8 +933,7 @@
   // ===== SETUP: MODE SWITCH =====
   document.querySelectorAll("[data-mode]").forEach(btn => {
     btn.addEventListener("click", () => {
-      const selected = btn.dataset.mode === MODES.CLASSIC ? MODES.CLASSIC : MODES.SELF_PACED;
-      state.mode = selected;
+      state.mode = btn.dataset.mode === MODES.CLASSIC ? MODES.CLASSIC : MODES.SELF_PACED;
       playSound("select");
       updateModeUI();
     });
@@ -1023,12 +1088,12 @@
     updateGenerateReady();
   });
 
-  // ===== SETUP: TEAMS =====
+  // ===== SETUP: TEAMS (MAX 20) =====
   function addTeamByName(rawName) {
     const name = String(rawName || "").replace(/\s+/g, " ").trim().slice(0, 20);
     if (!name) return false;
-    if (state.teams.length >= COLORS.length) {
-      showToast(`Maksimal ${COLORS.length} tim!`);
+    if (state.teams.length >= MAX_TEAMS) {
+      showToast(`Maksimal ${MAX_TEAMS} tim!`);
       return false;
     }
     if (state.teams.some(t => t.name.toLowerCase() === name.toLowerCase())) {
@@ -1036,17 +1101,18 @@
       return false;
     }
 
-    const usedVariants = new Set(state.teams.map(t => t.variant));
-    let variant = state.teams.length % COLORS.length;
-    for (let i = 0; i < COLORS.length; i++) {
-      if (!usedVariants.has(i)) { variant = i; break; }
+    const usedSlots = new Set(state.teams.map(t => t.colorIdx));
+    let slot = state.teams.length % MAX_TEAMS;
+    for (let i = 0; i < MAX_TEAMS; i++) {
+      if (!usedSlots.has(i)) { slot = i; break; }
     }
 
     state.teams.push({
       id: generateTeamId(),
       name,
-      color: COLORS[variant],
-      variant
+      color: COLORS[slot % COLORS.length],
+      variant: slot,
+      colorIdx: slot
     });
     playSound("select");
     renderTeams();
@@ -1066,7 +1132,8 @@
   function renderPresetChips() {
     presetChips.innerHTML = TEAM_PRESETS.map(name => {
       const used = state.teams.some(t => t.name.toLowerCase() === name.toLowerCase());
-      return `<button type="button" class="preset-chip ${used ? "is-used" : ""}" data-preset="${esc(name)}" ${used ? "disabled" : ""}>+ ${esc(name)}</button>`;
+      const disabled = used || state.teams.length >= MAX_TEAMS;
+      return `<button type="button" class="preset-chip ${used ? "is-used" : ""}" data-preset="${esc(name)}" ${disabled ? "disabled" : ""}>+ ${esc(name)}</button>`;
     }).join("");
   }
 
@@ -1077,9 +1144,10 @@
   });
 
   function renderTeams() {
+    teamCountLabel.textContent = String(state.teams.length);
     const maxP = Math.max(1, Math.min(20, parseInt(maxPerTeamInput.value, 10) || 5));
     if (state.teams.length === 0) {
-      teamsList.innerHTML = `<p class="empty" style="width:100%; padding:10px;">Belum ada tim. Tambahkan manual atau klik preset di atas (seperti Nugget, Toffee, Maple).</p>`;
+      teamsList.innerHTML = `<p class="empty" style="width:100%; padding:10px;">Belum ada tim. Tambahkan manual atau klik preset di atas (maksimal ${MAX_TEAMS} tim).</p>`;
       return;
     }
     teamsList.innerHTML = state.teams.map((t, i) => `
@@ -1128,148 +1196,25 @@
     }
 
     const qOk = state.questions.length > 0;
-    const tOk = state.teams.length >= 2;
+    const tOk = state.teams.length >= 2 && state.teams.length <= MAX_TEAMS;
     btnGenerateRoom.disabled = !(qOk && tOk);
     btnGenerateRoom.textContent = "🎮 Generate Room & QR Code";
 
     if (qOk && tOk) {
       setupReadyHint.classList.add("is-ready");
       const modeText = isSelfPaced() ? "Auto-Lanjut" : "Klasik";
-      setupReadyHint.textContent = `Siap! Mode ${modeText} • ${state.questions.length} soal • ${state.teams.length} tim • Finis ${state.questions.length * FINISH_PER_Q}m`;
+      setupReadyHint.textContent = `Siap! Mode ${modeText} • ${state.questions.length} soal • ${state.teams.length}/${MAX_TEAMS} tim • Finis ${state.questions.length * FINISH_PER_Q}m`;
     } else {
       setupReadyHint.classList.remove("is-ready");
       const miss = [];
       if (!qOk) miss.push("minimal 1 soal");
-      if (!tOk) miss.push(`minimal 2 tim (kurang ${2 - state.teams.length})`);
+      if (state.teams.length < 2) miss.push(`minimal 2 tim (kurang ${2 - state.teams.length})`);
+      if (state.teams.length > MAX_TEAMS) miss.push(`maksimal ${MAX_TEAMS} tim`);
       setupReadyHint.textContent = `Lengkapi ${miss.join(" dan ")} untuk membuat room.`;
     }
   }
 
-  // ===== GENERATE ROOM & LOBBY =====
-  btnGenerateRoom.addEventListener("click", async () => {
-    unlockAudio();
-    if (!state.firebaseReady || state.questions.length === 0 || state.teams.length < 2) return;
-
-    state.maxPerTeam = Math.max(1, Math.min(20, parseInt(maxPerTeamInput.value, 10) || 5));
-    state.defaultTimer = Math.max(5, Math.min(300, parseInt(defaultTimerInput.value, 10) || DURATION));
-    state.useCSVTimer = Boolean(useCSVTimerInput.checked);
-    state.shuffleQuestions = Boolean(shuffleQuestionsInput.checked);
-    state.enableFever = Boolean(enableFeverInput.checked);
-    state.autoEndWhenAllDone = Boolean(autoEndWhenAllDoneInput.checked);
-    state.autoRevealAll = Boolean(autoRevealAllInput.checked);
-
-    const delaySec = Number(autoAdvanceSecInput.value);
-    state.autoAdvanceDelayMs = Number.isFinite(delaySec)
-      ? Math.max(0, Math.min(10000, Math.round(delaySec * 1000)))
-      : AUTO_ADVANCE_DELAY_MS;
-
-    state.roomQuestions = state.shuffleQuestions
-      ? shuffleArray(state.questions)
-      : state.questions.map(q => ({ ...q, options: [...q.options] }));
-
-    state.currentQuestion = 0;
-    state.phase = "lobby";
-    state.isFever = false;
-    state.gameActive = false;
-    state.isProcessingPhase = false;
-    state.scoredQuestions.clear();
-    state.liveTeams = {};
-    state.teamTotals = {};
-    state.teamQCorrect = new Map();
-    state.players = {};
-    state.playerStats = {};
-    state.streaks = {};
-    state.currentAnswers = {};
-    state.allAnswersCache = {};
-    state.pendingQueue = [];
-    state.processedAnswerKeys.clear();
-    state.inFlightAnswerKeys.clear();
-    state.drainingQueue = false;
-    state.qStats = state.roomQuestions.map(() => ({ answered: 0, correct: 0 }));
-    state.lastPlayerCount = 0;
-    state.prevLeaderId = null;
-    state.lastOvertakeToastAt = 0;
-    state.seenReactions.clear();
-    state.reactionListenAt = now();
-    state.allDoneCancelled = false;
-
-    btnGenerateRoom.disabled = true;
-    btnGenerateRoom.textContent = "Membuat room...";
-
-    try {
-      let code = generateRoomCode();
-      for (let attempt = 0; attempt < 5; attempt++) {
-        const check = await get(ref(db, `rooms/${code}/meta`));
-        if (!check.exists()) break;
-        code = generateRoomCode();
-      }
-      state.roomCode = code;
-
-      // Kunci jawaban TIDAK ditulis ke node questions agar tetap aman di memori Host
-      const publicQuestions = state.roomQuestions.map(q => ({
-        q: q.q,
-        options: q.options,
-        timeLimit: q.timeLimit
-      }));
-
-      const teamsObj = {};
-      const streaksObj = {};
-      state.teams.forEach(t => {
-        teamsObj[t.id] = {
-          name: t.name,
-          distance: 0,
-          color: t.color,
-          variant: t.variant,
-          streak: 0,
-          correct: 0,
-          answered: 0
-        };
-        streaksObj[t.id] = 0;
-        state.teamTotals[t.id] = { correct: 0, answered: 0 };
-        state.teamQCorrect.set(t.id, new Map());
-      });
-      state.liveTeams = structuredClone(teamsObj);
-      state.streaks = { ...streaksObj };
-
-      const roomData = {
-        meta: {
-          host: uid,
-          status: "lobby",
-          mode: state.mode,
-          phase: "lobby",
-          roomCode: code,
-          maxPerTeam: state.maxPerTeam,
-          defaultTimer: state.defaultTimer,
-          useCSVTimer: state.useCSVTimer,
-          shuffleQuestions: state.shuffleQuestions,
-          enableFever: state.enableFever,
-          autoAdvanceDelayMs: state.autoAdvanceDelayMs,
-          currentQuestion: 0,
-          totalQuestions: state.roomQuestions.length,
-          isFever: false,
-          revealedAnswer: -1,
-          createdAt: now()
-        },
-        questions: publicQuestions,
-        teams: teamsObj,
-        streaks: streaksObj
-      };
-
-      await set(ref(db, `rooms/${code}`), roomData);
-
-      lobbyModeBadge.textContent = isSelfPaced() ? "⚡ Auto-Lanjut Mandiri" : "🎙 Klasik (Dipandu Host)";
-      roomCodeDisplay.textContent = code;
-      updateRoomPill(code);
-      renderQRCode(code);
-      attachLobbyAndReactionListeners();
-      playSound("go");
-      switchView("view-lobby");
-    } catch (e) {
-      showToast("Gagal membuat room: " + (e?.message || "cek aturan database"));
-      updateGenerateReady();
-    }
-  });
-
+  // ===== QR CODE GENERATOR (qrcode-generator@1.4.4 + FALLBACK BERLAPIS) =====
   function drawQRToCanvas(text, size = 220) {
     const qr = window.qrcode(0, "M");
     qr.addData(text);
@@ -1332,29 +1277,168 @@
       return;
     }
 
+    if (qrFallbackScriptLoading) {
+      showImageOrTextFallback();
+      return;
+    }
+
+    qrFallbackScriptLoading = true;
     const fallbackScript = document.createElement("script");
     fallbackScript.src = "https://unpkg.com/qrcode-generator@1.4.4/qrcode.js";
     fallbackScript.onload = () => {
-      if (typeof window.qrcode === "function") {
-        qrContainer.innerHTML = "";
-        qrContainer.appendChild(drawQRToCanvas(playerURL, 220));
-      } else {
-        showImageOrTextFallback();
+      qrFallbackScriptLoading = false;
+      if (state.roomCode === code && typeof window.qrcode === "function") {
+        try {
+          qrContainer.innerHTML = "";
+          qrContainer.appendChild(drawQRToCanvas(playerURL, 220));
+          return;
+        } catch (_) {}
       }
+      showImageOrTextFallback();
     };
-    fallbackScript.onerror = showImageOrTextFallback;
+    fallbackScript.onerror = () => {
+      qrFallbackScriptLoading = false;
+      showImageOrTextFallback();
+    };
     document.head.appendChild(fallbackScript);
   }
+
+  // ===== GENERATE ROOM & LOBBY =====
+  btnGenerateRoom.addEventListener("click", async () => {
+    unlockAudio();
+    if (!state.firebaseReady || state.questions.length === 0 || state.teams.length < 2) return;
+
+    state.maxPerTeam = Math.max(1, Math.min(20, parseInt(maxPerTeamInput.value, 10) || 5));
+    state.defaultTimer = Math.max(5, Math.min(300, parseInt(defaultTimerInput.value, 10) || DURATION));
+    state.useCSVTimer = Boolean(useCSVTimerInput.checked);
+    state.shuffleQuestions = Boolean(shuffleQuestionsInput.checked);
+    state.enableFever = Boolean(enableFeverInput.checked);
+    state.autoEndWhenAllDone = Boolean(autoEndWhenAllDoneInput.checked);
+    state.autoRevealAll = Boolean(autoRevealAllInput.checked);
+
+    const delaySec = Number(autoAdvanceSecInput.value);
+    state.autoAdvanceDelayMs = Number.isFinite(delaySec)
+      ? Math.max(0, Math.min(10000, Math.round(delaySec * 1000)))
+      : AUTO_ADVANCE_DELAY_MS;
+
+    state.roomQuestions = state.shuffleQuestions
+      ? shuffleArray(state.questions)
+      : state.questions.map(q => ({ ...q, options: [...q.options] }));
+
+    state.currentQuestion = 0;
+    state.phase = "lobby";
+    state.isFever = false;
+    state.gameActive = false;
+    state.isProcessingPhase = false;
+    state.scoredQuestions.clear();
+    state.liveTeams = {};
+    state.teamTotals = {};
+    state.teamQCorrect = new Map();
+    state.players = {};
+    state.playerStats = {};
+    state.streaks = {};
+    state.currentAnswers = {};
+    state.allAnswersCache = {};
+    state.pendingQueue = [];
+    state.processedAnswerKeys.clear();
+    state.inFlightAnswerKeys.clear();
+    state.drainingQueue = false;
+    state.qStats = state.roomQuestions.map(() => ({ answered: 0, correct: 0 }));
+    state.lastPlayerCount = 0;
+    state.prevLeaderId = null;
+    state.lastOvertakeToastAt = 0;
+    state.seenReactions.clear();
+    state.reactionListenAt = now();
+    state.seenSpeeches.clear();
+    state.speechListenAt = now();
+    state.lastQuoteByCat = {};
+    state.allDoneCancelled = false;
+
+    btnGenerateRoom.disabled = true;
+    btnGenerateRoom.textContent = "Membuat room...";
+
+    try {
+      let code = generateRoomCode();
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const check = await get(ref(db, `rooms/${code}/meta`));
+        if (!check.exists()) break;
+        code = generateRoomCode();
+      }
+      state.roomCode = code;
+
+      // Kunci jawaban tetap hanya di memori Host
+      const publicQuestions = state.roomQuestions.map(q => ({
+        q: q.q,
+        options: q.options,
+        timeLimit: q.timeLimit
+      }));
+
+      const teamsObj = {};
+      const streaksObj = {};
+      state.teams.forEach(t => {
+        teamsObj[t.id] = {
+          name: t.name,
+          distance: 0,
+          color: t.color,
+          variant: t.variant,
+          streak: 0,
+          correct: 0,
+          answered: 0
+        };
+        streaksObj[t.id] = 0;
+        state.teamTotals[t.id] = { correct: 0, answered: 0 };
+        state.teamQCorrect.set(t.id, new Map());
+      });
+      state.liveTeams = structuredClone(teamsObj);
+      state.streaks = { ...streaksObj };
+
+      const roomData = {
+        meta: {
+          host: uid,
+          status: "lobby",
+          mode: state.mode,
+          phase: "lobby",
+          roomCode: code,
+          maxTeams: MAX_TEAMS,
+          maxPerTeam: state.maxPerTeam,
+          defaultTimer: state.defaultTimer,
+          useCSVTimer: state.useCSVTimer,
+          shuffleQuestions: state.shuffleQuestions,
+          enableFever: state.enableFever,
+          autoAdvanceDelayMs: state.autoAdvanceDelayMs,
+          currentQuestion: 0,
+          totalQuestions: state.roomQuestions.length,
+          isFever: false,
+          revealedAnswer: -1,
+          createdAt: now()
+        },
+        questions: publicQuestions,
+        teams: teamsObj,
+        streaks: streaksObj
+      };
+
+      await set(ref(db, `rooms/${code}`), roomData);
+
+      lobbyModeBadge.textContent = isSelfPaced() ? "⚡ Auto-Lanjut Mandiri" : "🎙 Klasik (Dipandu Host)";
+      roomCodeDisplay.textContent = code;
+      updateRoomPill(code);
+      renderQRCode(code);
+      attachLobbyAndRealtimeListeners();
+      playSound("go");
+      switchView("view-lobby");
+    } catch (e) {
+      showToast("Gagal membuat room: " + (e?.message || "cek aturan database"));
+      updateGenerateReady();
+    }
+  });
 
   btnCopyCode.addEventListener("click", () => copyText(state.roomCode, `Kode ${state.roomCode} disalin!`));
   btnCopyLink.addEventListener("click", () => copyText(getPlayerJoinURL(state.roomCode), "Link pemain disalin!"));
 
-  function attachLobbyAndReactionListeners() {
+  function attachLobbyAndRealtimeListeners() {
     unsubList(lobbyUnsubs);
-    if (reactionsUnsub) {
-      try { reactionsUnsub(); } catch (_) {}
-      reactionsUnsub = null;
-    }
+    if (reactionsUnsub) { try { reactionsUnsub(); } catch (_) {} reactionsUnsub = null; }
+    if (speechesUnsub) { try { speechesUnsub(); } catch (_) {} speechesUnsub = null; }
 
     const code = state.roomCode;
 
@@ -1381,11 +1465,23 @@
         Object.entries(all).forEach(([key, item]) => {
           if (state.seenReactions.has(key)) return;
           state.seenReactions.add(key);
+          if (state.seenReactions.size > 240) {
+            const oldest = state.seenReactions.values().next().value;
+            if (oldest !== undefined) state.seenReactions.delete(oldest);
+          }
           if (!item || !item.emoji) return;
           if ((Number(item.at) || 0) < state.reactionListenAt - 2000) return;
           spawnFloatingReaction(item.emoji);
           playSound("reaction");
         });
+      },
+      () => {}
+    );
+
+    speechesUnsub = onValue(
+      ref(db, `rooms/${code}/speeches`),
+      snap => {
+        handleHostSpeechesSnapshot(snap.val());
       },
       () => {}
     );
@@ -1443,18 +1539,28 @@
     resetToSetup();
   });
 
-  // ===== SCENIC RIVER RENDERER (HOST) =====
+  // ===== SCENIC RIVER & SPEECH BUBBLES (HOST) =====
   function resetHostRiverTracker() {
     hostRiverTracker.boostTimers.forEach(t => clearTimeout(t));
+    hostRiverTracker.speechTimers.forEach(pair => {
+      clearTimeout(pair.leaveTimer);
+      clearTimeout(pair.removeTimer);
+    });
     hostRiverTracker.boostTimers.clear();
+    hostRiverTracker.speechTimers.clear();
     hostRiverTracker.prevDist.clear();
     hostRiverTracker.initialized = false;
     hostRiverDucks.innerHTML = "";
+    hostRiverArena.classList.remove("is-crowded", "is-mega", "is-fever");
   }
 
   function syncHostRiverDucks() {
     const validTeams = state.teams;
-    if (validTeams.length === 0) {
+    const teamCount = validTeams.length;
+    hostRiverArena.classList.toggle("is-crowded", teamCount > 8);
+    hostRiverArena.classList.toggle("is-mega", teamCount > 12);
+
+    if (teamCount === 0) {
       hostRiverDucks.innerHTML = "";
       return;
     }
@@ -1475,7 +1581,7 @@
       const color = safeColor(data.color || teamDef.color, COLORS[depthIdx % COLORS.length]);
       const variant = getTeamVariant(data, teamDef.variant);
       const isLeader = teamId === leaderId && dist > 0;
-      const depth = getDuckDepthStyle(depthIdx, validTeams.length, false);
+      const depth = getDuckDepthStyle(depthIdx, teamCount, false);
       const alignClass = computeTagAlign(pct);
 
       let el = hostRiverDucks.querySelector(`.river-duck[data-team-id="${CSS.escape(teamId)}"]`);
@@ -1499,6 +1605,8 @@
 
       el.style.left = `${pct}%`;
       el.style.top = `${depth.topPct}%`;
+      el.dataset.pct = String(pct);
+      el.dataset.topPct = String(depth.topPct);
       el.style.setProperty("--duck-scale", depth.scale.toFixed(2));
       el.style.zIndex = String(depth.zBase + (isLeader ? 6 : 0));
       el.classList.toggle("is-leader", isLeader);
@@ -1512,6 +1620,15 @@
         } else {
           tagEl.style.setProperty("--tag-accent", color);
         }
+      }
+
+      const activeSpeech = el.querySelector(".duck-speech");
+      if (activeSpeech) {
+        const sAlign = computeSpeechAlign(pct);
+        const flipBelow = depth.topPct < 49;
+        activeSpeech.classList.remove("speech-align-left", "speech-align-right", "speech-below");
+        if (sAlign) activeSpeech.classList.add(sAlign);
+        if (flipBelow) activeSpeech.classList.add("speech-below");
       }
 
       const rankEl = el.querySelector('[data-role="rank"]');
@@ -1540,6 +1657,86 @@
     hostRiverTracker.initialized = true;
   }
 
+  function showHostDuckSpeech(teamId, speech) {
+    if (!teamId || !speech?.text) return;
+    const el = hostRiverDucks.querySelector(`.river-duck[data-team-id="${CSS.escape(teamId)}"]`);
+    if (!el) return;
+
+    const prevTimers = hostRiverTracker.speechTimers.get(teamId);
+    if (prevTimers) {
+      clearTimeout(prevTimers.leaveTimer);
+      clearTimeout(prevTimers.removeTimer);
+    }
+
+    const oldBubble = el.querySelector(".duck-speech");
+    if (oldBubble) oldBubble.remove();
+
+    const kind = VALID_SPEECH_KINDS.has(speech.kind) ? speech.kind : "mid";
+    const pct = Number(el.dataset.pct) || 50;
+    const topPct = Number(el.dataset.topPct) || 55;
+    const sAlign = computeSpeechAlign(pct);
+    const flipBelow = topPct < 49;
+
+    const bubble = document.createElement("div");
+    bubble.className = `duck-speech speech-${kind} ${sAlign} ${flipBelow ? "speech-below" : ""}`.trim();
+
+    if (speech.actorName && (kind === "fast" || kind === "mid" || kind === "teammateWrong")) {
+      const actor = document.createElement("span");
+      actor.className = "duck-speech-actor";
+      actor.textContent = kind === "teammateWrong"
+        ? `ke ${speech.actorName}:`
+        : speech.actorName;
+      bubble.appendChild(actor);
+    }
+
+    const msg = document.createElement("span");
+    msg.textContent = speech.text;
+    bubble.appendChild(msg);
+
+    el.classList.add("has-speech");
+    el.appendChild(bubble);
+
+    const rawDur = Number(speech.durationMs) || SPEECH_DISPLAY_MS;
+    const dur = Math.max(1500, Math.min(8000, kind === "opponentWrong" ? Math.min(rawDur, OPPONENT_TAUNT_DURATION_MS) : rawDur));
+
+    const leaveTimer = setTimeout(() => {
+      bubble.classList.add("is-leaving");
+    }, Math.max(300, dur - 280));
+
+    const removeTimer = setTimeout(() => {
+      bubble.remove();
+      if (!el.querySelector(".duck-speech")) {
+        el.classList.remove("has-speech");
+      }
+      hostRiverTracker.speechTimers.delete(teamId);
+    }, dur);
+
+    hostRiverTracker.speechTimers.set(teamId, { leaveTimer, removeTimer });
+  }
+
+  function handleHostSpeechesSnapshot(allSpeeches) {
+    if (!allSpeeches || typeof allSpeeches !== "object" || !state.gameActive) return;
+
+    const cutoff = Math.max(state.speechListenAt - 1500, now() - 8000);
+    const freshItems = Object.entries(allSpeeches)
+      .filter(([key, item]) => {
+        if (state.seenSpeeches.has(key)) return false;
+        if (!item || !item.teamId || !item.text) return false;
+        if (!VALID_SPEECH_KINDS.has(item.kind)) return false;
+        return (Number(item.at) || 0) >= cutoff;
+      })
+      .sort((a, b) => (Number(a[1].at) || 0) - (Number(b[1].at) || 0));
+
+    freshItems.forEach(([key, item]) => {
+      state.seenSpeeches.add(key);
+      if (state.seenSpeeches.size > 240) {
+        const oldest = state.seenSpeeches.values().next().value;
+        if (oldest !== undefined) state.seenSpeeches.delete(oldest);
+      }
+      showHostDuckSpeech(item.teamId, item);
+    });
+  }
+
   // ===== START GAME & COUNTDOWN =====
   btnStartGame.addEventListener("click", async () => {
     unlockAudio();
@@ -1555,6 +1752,8 @@
     state.processedAnswerKeys.clear();
     state.inFlightAnswerKeys.clear();
     state.allAnswersCache = {};
+    state.seenSpeeches.clear();
+    state.speechListenAt = now();
     state.qStats = state.roomQuestions.map(() => ({ answered: 0, correct: 0 }));
     state.prevLeaderId = null;
     state.allDoneCancelled = false;
@@ -1579,11 +1778,8 @@
     attachGameListeners();
     runCountdownOverlay(countdownStart, () => {
       if (!state.gameActive) return;
-      if (isSelfPaced()) {
-        startSelfPacedGame();
-      } else {
-        beginClassicQuestion(0);
-      }
+      if (isSelfPaced()) startSelfPacedGame();
+      else beginClassicQuestion(0);
     });
   });
 
@@ -1640,7 +1836,6 @@
       state.players = snap.val() || state.players;
       if (isSelfPaced() && state.gameActive) {
         renderPlayerProgressStrip();
-        // Jika ada jawaban yang masuk lebih awal sebelum record player termuat
         if (Object.keys(state.allAnswersCache).length > 0) {
           enqueueAnswersSnapshot(state.allAnswersCache);
         }
@@ -1674,7 +1869,6 @@
     renderPlayerProgressStrip();
     startElapsedClock();
 
-    // Pasang listener answers sebelum status flipped ke active agar tidak ada jawaban terlewat
     attachSelfPacedAnswersListener();
 
     try {
@@ -1703,11 +1897,7 @@
   }
 
   function attachSelfPacedAnswersListener() {
-    if (answersUnsub) {
-      try { answersUnsub(); } catch (_) {}
-      answersUnsub = null;
-    }
-
+    if (answersUnsub) { try { answersUnsub(); } catch (_) {} answersUnsub = null; }
     answersUnsub = onValue(ref(db, `rooms/${state.roomCode}/answers`), snap => {
       const all = snap.val() || {};
       state.allAnswersCache = all;
@@ -1748,7 +1938,6 @@
   async function drainSelfPacedQueue() {
     if (state.drainingQueue) return;
     state.drainingQueue = true;
-
     try {
       while (state.pendingQueue.length > 0 && state.gameActive && state.phase !== "finished") {
         const item = state.pendingQueue.shift();
@@ -1797,6 +1986,7 @@
     }
     elapsed = isTimeout ? qDur : Math.max(0, Math.min(qDur, elapsed));
     const remaining = Math.max(0, qDur - elapsed);
+    const remainingRatio = qDur > 0 ? Math.max(0, Math.min(1, remaining / qDur)) : 0;
 
     const prevPs = ensurePlayerStat(pUid);
     const prevAnsweredSet = new Set(prevPs.answeredSet);
@@ -1816,7 +2006,6 @@
       answered: prevTeamTotals.answered + 1
     };
 
-    // Hitung syncBonus jika seluruh anggota tim berhasil menjawab benar soal qIdx
     let teamQMap = state.teamQCorrect.get(teamId);
     if (!teamQMap) {
       teamQMap = new Map();
@@ -1839,7 +2028,6 @@
     const newScore = Math.round(prevPs.score + gain);
     const newDist = Math.round(((Number(team.distance) || 0) + distAdd) * 10) / 10;
 
-    // Cari indeks soal berikutnya yang belum dijawab pemain
     let nextQ = totalQ;
     for (let i = 0; i < totalQ; i++) {
       if (!prevAnsweredSet.has(i)) { nextQ = i; break; }
@@ -1869,7 +2057,7 @@
       updates[`rooms/${code}/players/${pUid}/finishedAt`] = finishTime;
     }
 
-    updates[`rooms/${code}/players/${pUid}/lastResult`] = {
+    const lastResult = {
       qIdx,
       correct: isCorrect,
       timeout: isTimeout,
@@ -1881,13 +2069,78 @@
       streakBonus,
       syncBonus,
       isFever,
+      remainingRatio: Math.round(remainingRatio * 1000) / 1000,
       at: resultAt
     };
+
+    const pName = player.name || "Pemain";
+
+    // Pemicu balon ucapan sesuai aturan waktu & posisi
+    if (isCorrect) {
+      const tier = getCorrectSpeechTier(remainingRatio); // 'fast' (>70%) | 'mid' (>50%) | null (<=50%)
+      if (tier) {
+        const speechText = nextQuote(tier);
+        if (speechText) {
+          lastResult.speechText = speechText;
+          lastResult.speechKind = tier;
+          queueSpeech(updates, code, {
+            teamId,
+            text: speechText,
+            kind: tier,
+            actorName: pName,
+            actorUid: pUid,
+            actorTeamId: teamId,
+            audience: "all",
+            durationMs: SPEECH_DISPLAY_MS,
+            at: resultAt
+          });
+        }
+      }
+    } else {
+      // 1. Jika punya teman 1 tim (>= 2 pemain), munculkan candaan teman setim
+      if (memberCount >= 2) {
+        const tmText = nextQuote("teammateWrong");
+        if (tmText) {
+          lastResult.speechText = tmText;
+          lastResult.speechKind = "teammateWrong";
+          queueSpeech(updates, code, {
+            teamId,
+            text: tmText,
+            kind: "teammateWrong",
+            actorName: pName,
+            actorUid: pUid,
+            actorTeamId: teamId,
+            audience: "team",
+            durationMs: SPEECH_DISPLAY_MS,
+            at: resultAt
+          });
+        }
+      }
+
+      // 2. Jika ada tim lawan di posisi belakang tim yang salah, lontarkan ejekan singkat
+      const trailingIds = getTrailingOpponentTeamIds(state.liveTeams, teamId, MAX_OPPONENT_TAUNTS_PER_WRONG);
+      trailingIds.forEach((oppTeamId, idx) => {
+        const oppText = nextQuote("opponentWrong");
+        if (!oppText) return;
+        queueSpeech(updates, code, {
+          teamId: oppTeamId,
+          text: oppText,
+          kind: "opponentWrong",
+          actorName: pName,
+          actorUid: pUid,
+          actorTeamId: teamId,
+          audience: "opponents",
+          durationMs: OPPONENT_TAUNT_DURATION_MS,
+          at: resultAt + idx * 10
+        });
+      });
+    }
+
+    updates[`rooms/${code}/players/${pUid}/lastResult`] = lastResult;
 
     try {
       await update(ref(db), updates);
 
-      // Update state lokal HANYA setelah Firebase sukses
       const prevLeaderId = state.prevLeaderId;
       state.processedAnswerKeys.add(key);
       state.inFlightAnswerKeys.delete(key);
@@ -1920,11 +2173,9 @@
       state.qStats[qIdx].answered++;
       if (isCorrect) state.qStats[qIdx].correct++;
 
-      // Update visual sungai & ticker aktivitas
       syncHostRiverDucks();
       renderPlayerProgressStrip();
 
-      const pName = player.name || "Pemain";
       const tName = team.name || "Tim";
       if (isCorrect) {
         const extras = [];
@@ -1939,7 +2190,6 @@
         activityTicker.textContent = `💨 ${pName} (${tName}) kurang tepat di Soal ${qIdx + 1}.`;
       }
 
-      // Deteksi salip-menyalip posisi #1
       const newLeader = rank(state.liveTeams)[0];
       const newLeaderId = newLeader?.[0] || null;
       if (
@@ -2169,11 +2419,7 @@
   }
 
   function listenClassicQuestionAnswers(qIdx) {
-    if (questionAnsUnsub) {
-      try { questionAnsUnsub(); } catch (_) {}
-      questionAnsUnsub = null;
-    }
-
+    if (questionAnsUnsub) { try { questionAnsUnsub(); } catch (_) {} questionAnsUnsub = null; }
     questionAnsUnsub = onValue(ref(db, `rooms/${state.roomCode}/answers/${qIdx}`), snap => {
       if (qIdx !== state.currentQuestion) return;
       state.currentAnswers = snap.val() || {};
@@ -2298,6 +2544,10 @@
       const prevLeaderId = rank(teams)[0]?.[0] || null;
       const updates = {};
       const teamAgg = {};
+      const teamBestSpeech = new Map();
+      const wrongTeams = [];
+      const playerRoundMeta = new Map();
+      const resultAt = now();
       let qAnsCount = 0;
       let qCorCount = 0;
 
@@ -2307,9 +2557,14 @@
         const choice = Number(ans?.choice);
         if (!Number.isInteger(choice)) return;
 
-        const isCorrect = choice === q.answer;
-        const elapsed = Math.max(0, Math.min(state.questionDuration, ((Number(ans?.at) || state.questionStartedAt) - state.questionStartedAt) / 1000));
+        const isTimeout = Boolean(ans?.timeout) || choice === -1;
+        const isCorrect = !isTimeout && choice === q.answer;
+        const elapsed = isTimeout
+          ? state.questionDuration
+          : Math.max(0, Math.min(state.questionDuration, ((Number(ans?.at) || state.questionStartedAt) - state.questionStartedAt) / 1000));
         const remaining = Math.max(0, state.questionDuration - elapsed);
+        const remainingRatio = state.questionDuration > 0 ? Math.max(0, Math.min(1, remaining / state.questionDuration)) : 0;
+        const memberCount = Math.max(1, getTeamMemberCount(players, player.teamId));
 
         const ps = ensurePlayerStat(pUid);
         ps.answeredSet.add(qIdx);
@@ -2319,6 +2574,9 @@
 
         if (!teamAgg[player.teamId]) teamAgg[player.teamId] = { gainSum: 0, correct: 0, answered: 0 };
         teamAgg[player.teamId].answered++;
+
+        let pSpeechText = "";
+        let pSpeechKind = "";
 
         if (isCorrect) {
           const gain = calcPlayerScore(remaining, state.questionDuration, state.isFever);
@@ -2330,10 +2588,59 @@
           teamAgg[player.teamId].correct++;
           teamAgg[player.teamId].gainSum += gain;
           qCorCount++;
+
+          const tier = getCorrectSpeechTier(remainingRatio);
+          if (tier) {
+            pSpeechText = nextQuote(tier);
+            pSpeechKind = tier;
+            const prevBest = teamBestSpeech.get(player.teamId);
+            if (!prevBest || remainingRatio > prevBest.ratio) {
+              teamBestSpeech.set(player.teamId, {
+                teamId: player.teamId,
+                text: pSpeechText,
+                kind: tier,
+                actorName: player.name,
+                actorUid: pUid,
+                actorTeamId: player.teamId,
+                audience: "all",
+                ratio: remainingRatio,
+                priority: tier === "fast" ? 3 : 2
+              });
+            }
+          }
         } else {
           ps.streak = 0;
           ps.lastGain = 0;
+          if (!wrongTeams.includes(player.teamId)) wrongTeams.push(player.teamId);
+
+          if (memberCount >= 2) {
+            pSpeechText = nextQuote("teammateWrong");
+            pSpeechKind = "teammateWrong";
+            const prevBest = teamBestSpeech.get(player.teamId);
+            if (!prevBest || prevBest.priority < 1) {
+              teamBestSpeech.set(player.teamId, {
+                teamId: player.teamId,
+                text: pSpeechText,
+                kind: "teammateWrong",
+                actorName: player.name,
+                actorUid: pUid,
+                actorTeamId: player.teamId,
+                audience: "team",
+                ratio: remainingRatio,
+                priority: 1
+              });
+            }
+          }
         }
+
+        playerRoundMeta.set(pUid, {
+          choice: choice >= -1 && choice <= 3 ? choice : -1,
+          isCorrect,
+          isTimeout,
+          remainingRatio,
+          speechText: pSpeechText,
+          speechKind: pSpeechKind
+        });
       });
 
       state.qStats[qIdx] = { answered: qAnsCount, correct: qCorCount };
@@ -2379,20 +2686,83 @@
         updates[`rooms/${code}/streaks/${teamId}`] = newStreak;
       });
 
+      // Emit balon ucapan untuk jawaban benar cepat/menengah & candaan teman setim
+      const speechUsedTeams = new Set();
+      let speechSeq = 0;
+      teamBestSpeech.forEach(item => {
+        speechUsedTeams.add(item.teamId);
+        queueSpeech(updates, code, {
+          teamId: item.teamId,
+          text: item.text,
+          kind: item.kind,
+          actorName: item.actorName,
+          actorUid: item.actorUid,
+          actorTeamId: item.actorTeamId,
+          audience: item.audience,
+          durationMs: SPEECH_DISPLAY_MS,
+          at: resultAt + speechSeq++ * 10
+        });
+      });
+
+      // Emit ejekan singkat dari tim yang posisinya berada di belakang tim yang menjawab salah
+      let tauntCount = 0;
+      for (const wTeamId of wrongTeams) {
+        if (tauntCount >= MAX_OPPONENT_TAUNTS_PER_WRONG) break;
+        const trailing = getTrailingOpponentTeamIds(simulatedTeams, wTeamId, 2);
+        for (const oppId of trailing) {
+          if (tauntCount >= MAX_OPPONENT_TAUNTS_PER_WRONG) break;
+          if (speechUsedTeams.has(oppId)) continue;
+          const oppText = nextQuote("opponentWrong");
+          if (!oppText) continue;
+          speechUsedTeams.add(oppId);
+          tauntCount++;
+          queueSpeech(updates, code, {
+            teamId: oppId,
+            text: oppText,
+            kind: "opponentWrong",
+            actorTeamId: wTeamId,
+            audience: "opponents",
+            durationMs: OPPONENT_TAUNT_DURATION_MS,
+            at: resultAt + speechSeq++ * 10
+          });
+        }
+      }
+
+      const safeReveal = Number.isInteger(q.answer) && q.answer >= 0 && q.answer <= 3 ? q.answer : 0;
+
       Object.entries(players).forEach(([pUid, player]) => {
         if (!player || !player.name || !player.teamId) return;
         const ps = ensurePlayerStat(pUid);
-        const didAnswerNow = Object.prototype.hasOwnProperty.call(answers, pUid);
+        const rm = playerRoundMeta.get(pUid);
         updates[`rooms/${code}/players/${pUid}/score`] = Math.round(ps.score);
         updates[`rooms/${code}/players/${pUid}/correct`] = ps.correct;
         updates[`rooms/${code}/players/${pUid}/answered`] = ps.answered;
         updates[`rooms/${code}/players/${pUid}/totalTime`] = Math.round(ps.totalTime * 100) / 100;
         updates[`rooms/${code}/players/${pUid}/streak`] = state.streaks[player.teamId] || 0;
         updates[`rooms/${code}/players/${pUid}/bestStreak`] = ps.bestStreak;
-        updates[`rooms/${code}/players/${pUid}/lastGain`] = Math.round(didAnswerNow ? ps.lastGain : 0);
+        updates[`rooms/${code}/players/${pUid}/lastGain`] = Math.round(rm ? ps.lastGain : 0);
+
+        if (rm) {
+          const lr = {
+            qIdx,
+            correct: rm.isCorrect,
+            timeout: rm.isTimeout,
+            choice: rm.choice,
+            correctAnswer: safeReveal,
+            gain: Math.round(ps.lastGain),
+            streak: state.streaks[player.teamId] || 0,
+            isFever: state.isFever,
+            remainingRatio: Math.round(rm.remainingRatio * 1000) / 1000,
+            at: resultAt
+          };
+          if (rm.speechText && rm.speechKind) {
+            lr.speechText = rm.speechText;
+            lr.speechKind = rm.speechKind;
+          }
+          updates[`rooms/${code}/players/${pUid}/lastResult`] = lr;
+        }
       });
 
-      const safeReveal = Number.isInteger(q.answer) && q.answer >= 0 && q.answer <= 3 ? q.answer : 0;
       updates[`rooms/${code}/meta/phase`] = "reveal";
       updates[`rooms/${code}/meta/revealedAnswer`] = safeReveal;
 
@@ -2511,6 +2881,7 @@
     if (answersUnsub) { try { answersUnsub(); } catch (_) {} answersUnsub = null; }
     if (questionAnsUnsub) { try { questionAnsUnsub(); } catch (_) {} questionAnsUnsub = null; }
     if (reactionsUnsub) { try { reactionsUnsub(); } catch (_) {} reactionsUnsub = null; }
+    if (speechesUnsub) { try { speechesUnsub(); } catch (_) {} speechesUnsub = null; }
 
     state.gameActive = false;
     state.phase = "finished";
@@ -2649,6 +3020,7 @@
     if (answersUnsub) { try { answersUnsub(); } catch (_) {} answersUnsub = null; }
     if (questionAnsUnsub) { try { questionAnsUnsub(); } catch (_) {} questionAnsUnsub = null; }
     if (reactionsUnsub) { try { reactionsUnsub(); } catch (_) {} reactionsUnsub = null; }
+    if (speechesUnsub) { try { speechesUnsub(); } catch (_) {} speechesUnsub = null; }
     unsubList(lobbyUnsubs);
     unsubList(gameUnsubs);
     document.body.classList.remove("fever-mode");
@@ -2675,6 +3047,9 @@
     state.qStats = [];
     state.lastPlayerCount = 0;
     state.prevLeaderId = null;
+    state.seenSpeeches.clear();
+    state.seenReactions.clear();
+    state.lastQuoteByCat = {};
     state.allDoneCancelled = false;
 
     resetHostRiverTracker();

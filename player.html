@@ -141,7 +141,7 @@
       <span class="room-pill" id="playerRoomCode">------</span>
     </div>
     <h1 id="teamTitle">Pilih Tim</h1>
-    <p class="subtitle">Pilih bebek jagoanmu sebelum balapan dimulai</p>
+    <p class="subtitle" id="teamSelectSubtitle">Pilih bebek jagoanmu sebelum balapan dimulai</p>
     <div id="teamSelectList" class="team-select-list" role="list"></div>
     <div id="teamError" class="error-msg" role="alert" aria-live="polite"></div>
   </div>
@@ -334,8 +334,9 @@
   import {
     init, uid, db, ref, set, get, onValue, push,
     onConnectionChange, now, esc, safeColor, isLightColor, rank,
-    duckSVG, riverBackdropSVG, getDuckDepthStyle, getTrackPercent, computeTagAlign,
-    getTeamShortId, COLORS, MODES, AUTO_ADVANCE_DELAY_MS,
+    duckSVG, riverBackdropSVG, getDuckDepthStyle, getTrackPercent,
+    computeTagAlign, computeSpeechAlign,
+    getTeamShortId, COLORS, MODES, AUTO_ADVANCE_DELAY_MS, SPEECH_DISPLAY_MS,
     OPTION_LETTERS, OPTION_SHAPES, REACTIONS, FINISH_PER_Q, DURATION,
     isMuted, toggleMute, playSound, unlockAudio, launchConfetti
   } from "./app.js";
@@ -343,6 +344,7 @@
   const SESSION_KEY = "lqr_player_session";
   const QSTART_PREFIX = "lqr_qstart_";
   const RESULT_FALLBACK_MS = 1800;
+  const VALID_SPEECH_KINDS = new Set(["fast", "mid", "teammateWrong", "opponentWrong"]);
 
   // ===== STATE =====
   const pState = {
@@ -377,6 +379,8 @@
     waitingResultForQ: -1,
     handledResultKeys: new Set(),
     advancedForQ: new Set(),
+    seenSpeeches: new Set(),
+    speechListenAt: 0,
     viewingRaceManually: false,
     resultsShown: false,
     finishCelebrated: false,
@@ -402,7 +406,7 @@
   let resultFallbackTimer = null;
   let lastRenderedCountdown = null;
 
-  // Tracking jarak per arena untuk animasi boost & popup +Xm!
+  // Tracking jarak & timer balon ucapan per arena
   const riverTrackers = new WeakMap();
 
   // ===== DOM REFS =====
@@ -431,6 +435,7 @@
 
   const btnBackToJoin = $("btnBackToJoin");
   const playerRoomCode = $("playerRoomCode");
+  const teamSelectSubtitle = $("teamSelectSubtitle");
   const teamSelectList = $("teamSelectList");
   const teamError = $("teamError");
 
@@ -751,25 +756,53 @@
     }
   }
 
-  // ===== SCENIC RIVER RENDERER (REUSE DOM FOR SMOOTH SWIM TRANSITIONS) =====
+  // ===== SCENIC RIVER & SPEECH BUBBLE RENDERER =====
+  function getOrCreateTracker(containerEl) {
+    let tracker = riverTrackers.get(containerEl);
+    if (!tracker) {
+      tracker = {
+        prevDist: new Map(),
+        initialized: false,
+        boostTimers: new Map(),
+        speechTimers: new Map()
+      };
+      riverTrackers.set(containerEl, tracker);
+    }
+    return tracker;
+  }
+
+  function clearTracker(containerEl) {
+    const tracker = riverTrackers.get(containerEl);
+    if (tracker) {
+      tracker.boostTimers.forEach(t => clearTimeout(t));
+      tracker.speechTimers.forEach(pair => {
+        clearTimeout(pair.leaveTimer);
+        clearTimeout(pair.removeTimer);
+      });
+      tracker.boostTimers.clear();
+      tracker.speechTimers.clear();
+      tracker.prevDist.clear();
+      riverTrackers.delete(containerEl);
+    }
+    if (containerEl) containerEl.innerHTML = "";
+  }
+
   function syncRiverDucks(containerEl, arenaEl, { compact = false } = {}) {
     if (!containerEl || !arenaEl) return;
 
-    let tracker = riverTrackers.get(containerEl);
-    if (!tracker) {
-      tracker = { prevDist: new Map(), initialized: false, boostTimers: new Map() };
-      riverTrackers.set(containerEl, tracker);
-    }
-
+    const tracker = getOrCreateTracker(containerEl);
     const validEntries = Object.entries(pState.teams || {})
       .filter(([, t]) => t && typeof t === "object");
 
-    if (validEntries.length === 0) {
+    const teamCount = validEntries.length;
+    arenaEl.classList.toggle("is-crowded", teamCount > 8);
+    arenaEl.classList.toggle("is-mega", teamCount > 12);
+
+    if (teamCount === 0) {
       containerEl.innerHTML = "";
       return;
     }
 
-    // Urutan kedalaman stabil per teamId agar bebek tidak meloncat naik-turun saat salip
     const stableIds = validEntries.map(([id]) => id).sort();
     const sortedByRank = rank(pState.teams);
     const rankMap = Object.fromEntries(sortedByRank.map(([id], idx) => [id, idx + 1]));
@@ -777,7 +810,6 @@
     const leaderId = sortedByRank[0]?.[0] || null;
     const myTeamId = pState.selectedTeam?.id || null;
 
-    // Bersihkan elemen tim yang sudah tidak ada
     const validIdSet = new Set(stableIds);
     Array.from(containerEl.querySelectorAll(".river-duck")).forEach(el => {
       if (!validIdSet.has(el.dataset.teamId)) {
@@ -828,6 +860,8 @@
 
       el.style.left = `${pct}%`;
       el.style.top = `${depth.topPct}%`;
+      el.dataset.pct = String(pct);
+      el.dataset.topPct = String(depth.topPct);
       el.style.setProperty("--duck-scale", depth.scale.toFixed(2));
       el.style.zIndex = String(depth.zBase + (isYou ? 8 : 0) + (isLeader ? 4 : 0));
       el.classList.toggle("is-you", isYou);
@@ -844,6 +878,16 @@
         }
       }
 
+      // Perbarui perataan balon ucapan bila bebek sedang melaju sambil berbicara
+      const activeSpeech = el.querySelector(".duck-speech");
+      if (activeSpeech) {
+        const sAlign = computeSpeechAlign(pct);
+        const flipBelow = compact ? depth.topPct < 60 : depth.topPct < 49;
+        activeSpeech.classList.remove("speech-align-left", "speech-align-right", "speech-below");
+        if (sAlign) activeSpeech.classList.add(sAlign);
+        if (flipBelow) activeSpeech.classList.add("speech-below");
+      }
+
       const rankEl = el.querySelector('[data-role="rank"]');
       const nameEl = el.querySelector('[data-role="name"]');
       const distEl = el.querySelector('[data-role="dist"]');
@@ -851,7 +895,6 @@
       if (nameEl) nameEl.textContent = team.name || "Tim";
       if (distEl) distEl.textContent = `${Math.round(dist)}m`;
 
-      // Animasi boost & popup +Xm saat jarak tim bertambah
       const prev = tracker.prevDist.get(teamId);
       if (tracker.initialized && prev !== undefined && dist > prev + 0.4) {
         const delta = Math.round(dist - prev);
@@ -872,7 +915,6 @@
 
     tracker.initialized = true;
 
-    // Update badge ringkas di atas mini river & bawah full river
     const myRankIdx = myTeamId ? sortedByRank.findIndex(([id]) => id === myTeamId) : -1;
     const myDist = myRankIdx >= 0 ? Math.round(Number(sortedByRank[myRankIdx][1].distance) || 0) : 0;
     const myPosLabel = myRankIdx >= 0 ? `#${myRankIdx + 1}` : "#-";
@@ -881,6 +923,99 @@
     if (pState.selectedTeam) {
       yourTeamBadge.textContent = `Tim ${pState.selectedTeam.name} • Posisi ${myPosLabel} • ${myDist}m / ${maxDist}m`;
     }
+  }
+
+  function showDuckSpeech(containerEl, teamId, speech, { compact = false } = {}) {
+    if (!containerEl || !teamId || !speech?.text) return;
+    const el = containerEl.querySelector(`.river-duck[data-team-id="${CSS.escape(teamId)}"]`);
+    if (!el) return;
+
+    const tracker = getOrCreateTracker(containerEl);
+    const prevTimers = tracker.speechTimers.get(teamId);
+    if (prevTimers) {
+      clearTimeout(prevTimers.leaveTimer);
+      clearTimeout(prevTimers.removeTimer);
+    }
+
+    const oldBubble = el.querySelector(".duck-speech");
+    if (oldBubble) oldBubble.remove();
+
+    const kind = VALID_SPEECH_KINDS.has(speech.kind) ? speech.kind : "mid";
+    const pct = Number(el.dataset.pct) || 50;
+    const topPct = Number(el.dataset.topPct) || 55;
+    const sAlign = computeSpeechAlign(pct);
+    const flipBelow = compact ? topPct < 60 : topPct < 49;
+
+    const bubble = document.createElement("div");
+    bubble.className = `duck-speech speech-${kind} ${sAlign} ${flipBelow ? "speech-below" : ""}`.trim();
+
+    if (speech.actorName && (kind === "fast" || kind === "mid" || kind === "teammateWrong")) {
+      const actor = document.createElement("span");
+      actor.className = "duck-speech-actor";
+      actor.textContent = kind === "teammateWrong"
+        ? `ke ${speech.actorName}:`
+        : speech.actorName;
+      bubble.appendChild(actor);
+    }
+
+    const msg = document.createElement("span");
+    msg.textContent = speech.text;
+    bubble.appendChild(msg);
+
+    el.classList.add("has-speech");
+    el.appendChild(bubble);
+
+    const rawDur = Number(speech.durationMs) || SPEECH_DISPLAY_MS;
+    const dur = Math.max(1500, Math.min(8000, kind === "opponentWrong" ? Math.min(rawDur, 2800) : rawDur));
+
+    const leaveTimer = setTimeout(() => {
+      bubble.classList.add("is-leaving");
+    }, Math.max(300, dur - 280));
+
+    const removeTimer = setTimeout(() => {
+      bubble.remove();
+      if (!el.querySelector(".duck-speech")) {
+        el.classList.remove("has-speech");
+      }
+      tracker.speechTimers.delete(teamId);
+    }, dur);
+
+    tracker.speechTimers.set(teamId, { leaveTimer, removeTimer });
+  }
+
+  function handleSpeechesSnapshot(allSpeeches) {
+    if (!allSpeeches || typeof allSpeeches !== "object") return;
+    if (pState.status !== "active") return;
+
+    const myTeamId = pState.selectedTeam?.id || "";
+    const cutoff = Math.max(pState.speechListenAt - 1500, now() - 8000);
+
+    const freshItems = Object.entries(allSpeeches)
+      .filter(([key, item]) => {
+        if (pState.seenSpeeches.has(key)) return false;
+        if (!item || !item.teamId || !item.text) return false;
+        if (!VALID_SPEECH_KINDS.has(item.kind)) return false;
+        const at = Number(item.at) || 0;
+        return at >= cutoff;
+      })
+      .sort((a, b) => (Number(a[1].at) || 0) - (Number(b[1].at) || 0));
+
+    if (freshItems.length === 0) return;
+
+    freshItems.forEach(([key, item]) => {
+      pState.seenSpeeches.add(key);
+      // Jaga ukuran Set agar memori tetap ringan pada permainan panjang
+      if (pState.seenSpeeches.size > 240) {
+        const oldest = pState.seenSpeeches.values().next().value;
+        if (oldest !== undefined) pState.seenSpeeches.delete(oldest);
+      }
+
+      // Hormati filter audiens: candaan teman setim cukup untuk anggota tim tersebut
+      if (item.audience === "team" && item.teamId !== myTeamId) return;
+
+      showDuckSpeech(miniRiverDucks, item.teamId, item, { compact: true });
+      showDuckSpeech(fullRiverDucks, item.teamId, item, { compact: false });
+    });
   }
 
   function refreshAllRivers() {
@@ -920,6 +1055,8 @@
     pState.waitingResultForQ = -1;
     pState.handledResultKeys.clear();
     pState.advancedForQ.clear();
+    pState.seenSpeeches.clear();
+    pState.speechListenAt = 0;
     pState.viewingRaceManually = false;
     pState.resultsShown = false;
     pState.finishCelebrated = false;
@@ -932,10 +1069,10 @@
     pState.roomMissingNotified = false;
     pState.qLoadToken++;
 
-    riverTrackers.delete(miniRiverDucks);
-    riverTrackers.delete(fullRiverDucks);
-    miniRiverDucks.innerHTML = "";
-    fullRiverDucks.innerHTML = "";
+    clearTracker(miniRiverDucks);
+    clearTracker(fullRiverDucks);
+    miniRiverArena.classList.remove("is-crowded", "is-mega", "is-fever");
+    fullRiverArena.classList.remove("is-crowded", "is-mega", "is-fever");
     playerFinishedBanner.classList.add("hidden");
 
     updateRoomPill("");
@@ -1000,7 +1137,7 @@
 
     qModeChip.textContent = isSelfPaced() ? "⚡ Auto" : "🎙 Host";
     waitModeHint.textContent = isSelfPaced()
-      ? "Jawab soal langsung otomatis lanjut ke soal berikutnya — pantau bebekmu di mini sungai!"
+      ? "Jawab soal langsung otomatis lanjut ke soal berikutnya — pantau bebekmu & balon ucapan di mini sungai!"
       : "Mode klasik: Host akan membuka jawaban & memandu perpindahan soal.";
   }
 
@@ -1035,6 +1172,8 @@
       pState.teams = snap.child("teams").val() || {};
       pState.players = snap.child("players").val() || {};
       pState.streaks = snap.child("streaks").val() || {};
+      pState.seenSpeeches.clear();
+      pState.speechListenAt = now();
       applyMetaConfig(meta);
 
       roomCodeInput.value = pState.roomCode;
@@ -1104,7 +1243,7 @@
         return;
       }
 
-      // Bila tab ini sudah terdaftar di room tersebut, pulihkan sesi langsung
+      // Pulihkan sesi langsung jika tab ini sudah terdaftar di room
       if (players[uid] && teams[players[uid].teamId]) {
         const ep = players[uid];
         const t = teams[ep.teamId];
@@ -1119,6 +1258,8 @@
         pState.teams = teams;
         pState.players = players;
         pState.streaks = snap.child("streaks").val() || {};
+        pState.seenSpeeches.clear();
+        pState.speechListenAt = now();
         applyMetaConfig(meta);
         saveSession();
         updateRoomPill(code);
@@ -1182,6 +1323,10 @@
 
   function renderTeamSelection() {
     const entries = Object.entries(pState.teams || {}).filter(([, t]) => t && typeof t === "object");
+    teamSelectSubtitle.textContent = entries.length > 0
+      ? `Pilih bebek jagoanmu (${entries.length} tim tersedia)`
+      : "Pilih bebek jagoanmu sebelum balapan dimulai";
+
     if (entries.length === 0) {
       teamSelectList.innerHTML = `<p class="empty">Belum ada tim tersedia.</p>`;
       return;
@@ -1305,8 +1450,9 @@
       }
 
       pState.playerName = cleanedName;
+      pState.seenSpeeches.clear();
+      pState.speechListenAt = now();
 
-      // Simpan data pemain lalu daftarkan secara atomik di members/$uid
       await set(ref(db, `rooms/${code}/players/${uid}`), {
         name: cleanedName,
         teamId,
@@ -1395,6 +1541,14 @@
       pState.streaks = snap.val() || {};
       updateHud();
     }));
+
+    roomUnsubs.push(onValue(
+      ref(db, `rooms/${code}/speeches`),
+      snap => {
+        handleSpeechesSnapshot(snap.val());
+      },
+      () => {}
+    ));
   }
 
   function handleMetaUpdate(meta) {
@@ -1432,7 +1586,6 @@
       stopQuestionTimer();
       stopAdvanceTimers();
       pState.phase = "countdown";
-      // Prefetch daftar soal sejak countdown agar mulai nol jeda
       ensureQuestionsLoaded();
       if (pState.activeView !== "p-view-waiting") {
         prepareWaitingUI();
@@ -1539,7 +1692,6 @@
       return;
     }
 
-    // Cek soal pertama yang belum dijawab agar refresh tidak mengulang soal lama
     const checks = await Promise.all(
       questions.map((_, i) => get(ref(db, `rooms/${pState.roomCode}/answers/${i}/${uid}`)).catch(() => null))
     );
@@ -1678,14 +1830,12 @@
       pState.answered = true;
       pState.waitingResultForQ = qIdx;
 
-      // Bila Host sudah lebih dulu menulis lastResult untuk soal ini, tangani langsung
       const me = pState.players?.[uid];
       if (me?.lastResult && Number(me.lastResult.qIdx) === qIdx) {
         handleSelfPacedResultUpdate(me);
         return;
       }
 
-      // Fallback agar pemain tidak pernah terhambat menunggu Host
       clearTimeout(resultFallbackTimer);
       resultFallbackTimer = setTimeout(() => {
         if (pState.currentQ === qIdx && !pState.advancedForQ.has(qIdx) && pState.status === "active") {
@@ -1693,7 +1843,6 @@
         }
       }, RESULT_FALLBACK_MS);
     } catch (_) {
-      // Mungkin jawaban sudah tersimpan sebelum koneksi sempat putus
       try {
         const snap = await get(ref(db, `rooms/${pState.roomCode}/answers/${qIdx}/${uid}`));
         if (snap.exists()) {
@@ -1704,7 +1853,6 @@
         }
       } catch (__) {}
 
-      // Jika benar-benar gagal jaringan dan belum timeout, izinkan ulang
       if (!isTimeout) {
         pState.selectedChoice = null;
         pOptions.querySelectorAll(".p-option-btn").forEach(b => {
@@ -1745,7 +1893,6 @@
 
     if (pState.status !== "active") return;
 
-    // Jika hasil terlambat dari soal sebelumnya, cukup beri notifikasi toast
     if (qIdx < pState.currentQ) {
       if (res.correct) {
         showToast(`✅ Soal ${qIdx + 1}: Benar! +${Math.round(Number(res.gain) || 0)} pt`);
@@ -1790,6 +1937,20 @@
     if (streak >= 2) notes.push(`Streak ${streak}🔥`);
     if (res.isFever) notes.push("Fever 2×");
 
+    const showCorrectQuote = isCorrect &&
+      typeof res.speechText === "string" &&
+      res.speechText.length > 0 &&
+      (res.speechKind === "fast" || res.speechKind === "mid");
+
+    const showWrongQuote = !isCorrect &&
+      typeof res.speechText === "string" &&
+      res.speechText.length > 0 &&
+      res.speechKind === "teammateWrong";
+
+    const quoteHTML = (showCorrectQuote || showWrongQuote)
+      ? `<div class="fb-quote">“${esc(res.speechText)}”</div>`
+      : "";
+
     const isLast = qIdx >= pState.questionsCache.length - 1;
     const delayMs = pState.autoAdvanceDelayMs === 0 ? 220 : Math.max(450, pState.autoAdvanceDelayMs);
 
@@ -1799,6 +1960,7 @@
       pResultFeedback.innerHTML = `
         <span class="fb-title">🎉 BENAR! Bebekmu Melaju!</span>
         <span class="fb-sub">${notes.length ? esc(notes.join(" • ")) : "Mantap!"}</span>
+        ${quoteHTML}
         <div class="auto-next-bar"><div class="auto-next-fill" id="autoNextFill"></div></div>
       `;
       playSound(streak >= 2 ? "streak" : "correct");
@@ -1808,6 +1970,7 @@
       pResultFeedback.innerHTML = `
         <span class="fb-title">${isTimeout ? "⏰ Waktu Habis!" : "😅 Belum Tepat"}</span>
         <span class="fb-sub">${correctLabel ? `Benar: ${esc(correctLabel)}` : (isLast ? "Menuju arena balapan..." : "Lanjut ke soal berikutnya...")}</span>
+        ${quoteHTML}
         <div class="auto-next-bar"><div class="auto-next-fill" id="autoNextFill"></div></div>
       `;
       playSound("wrong");
@@ -2053,10 +2216,10 @@
       pResultFeedback.innerHTML = `<span class="fb-title">⏰ Waktu Habis!</span><span class="fb-sub">${correctLabel ? `Jawaban benar: ${esc(correctLabel)}` : "Bersiap soal berikutnya!"}</span>`;
     } else if (answeredCorrectly) {
       pResultFeedback.classList.add("correct");
-      pResultFeedback.innerHTML = `<span class="fb-title">🎉 BENAR! Bebekmu Melaju!</span><span class="fb-sub" id="fbSubText">${pState.isFever ? "🔥 Bonus Fever 2× aktif!" : "Mantap! Pertahankan streak timmu."}</span>`;
+      pResultFeedback.innerHTML = `<span class="fb-title">🎉 BENAR! Bebekmu Melaju!</span><span class="fb-sub" id="fbSubText">${pState.isFever ? "🔥 Bonus Fever 2× aktif!" : "Mantap! Pertahankan streak timmu."}</span><div class="fb-quote hidden" id="fbClassicQuote"></div>`;
     } else {
       pResultFeedback.classList.add("wrong");
-      pResultFeedback.innerHTML = `<span class="fb-title">😅 Belum Tepat</span><span class="fb-sub">${correctLabel ? `Jawaban benar: ${esc(correctLabel)}` : "Kejar di soal berikutnya!"}</span>`;
+      pResultFeedback.innerHTML = `<span class="fb-title">😅 Belum Tepat</span><span class="fb-sub">${correctLabel ? `Jawaban benar: ${esc(correctLabel)}` : "Kejar di soal berikutnya!"}</span><div class="fb-quote hidden" id="fbClassicQuote"></div>`;
     }
 
     if (pState.revealHandledForQ !== pState.currentQ) {
@@ -2075,15 +2238,31 @@
 
   function refreshClassicRevealPointsText() {
     const subEl = $("fbSubText");
-    if (!subEl) return;
     const me = pState.players?.[uid];
     if (!me) return;
-    const gain = Number(me.lastGain);
-    if (Number.isFinite(gain) && gain > 0) {
-      const streak = Number(pState.streaks?.[pState.selectedTeam?.id] ?? me.streak) || 0;
-      const feverNote = pState.isFever ? " • Fever 2×" : "";
-      const streakNote = streak >= 2 ? ` • Streak ${streak}🔥` : "";
-      subEl.textContent = `+${Math.round(gain)} poin${feverNote}${streakNote}`;
+
+    if (subEl) {
+      const gain = Number(me.lastGain);
+      if (Number.isFinite(gain) && gain > 0) {
+        const streak = Number(pState.streaks?.[pState.selectedTeam?.id] ?? me.streak) || 0;
+        const feverNote = pState.isFever ? " • Fever 2×" : "";
+        const streakNote = streak >= 2 ? ` • Streak ${streak}🔥` : "";
+        subEl.textContent = `+${Math.round(gain)} poin${feverNote}${streakNote}`;
+      }
+    }
+
+    const quoteEl = $("fbClassicQuote");
+    const lr = me.lastResult;
+    if (
+      quoteEl &&
+      lr &&
+      Number(lr.qIdx) === pState.currentQ &&
+      typeof lr.speechText === "string" &&
+      lr.speechText.length > 0 &&
+      (lr.speechKind === "fast" || lr.speechKind === "mid" || lr.speechKind === "teammateWrong")
+    ) {
+      quoteEl.textContent = `“${lr.speechText}”`;
+      quoteEl.classList.remove("hidden");
     }
   }
 

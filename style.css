@@ -1,5 +1,5 @@
 /* ==========================================================================
-   LIVE QUACK RACE — SUNNY RIVER POND & ARCADE EDITION
+   LIVE QUACK RACE — SUNNY RIVER POND, SPEECH BUBBLES & 20-TEAM EDITION
    ========================================================================== */
 
 :root {
@@ -589,6 +589,17 @@ select:focus-visible {
   will-change: left;
 }
 
+/* Adaptasi ukuran bebek untuk 9-20 tim */
+.river-arena.is-crowded .river-duck {
+  width: clamp(54px, 6vw, 82px);
+  height: clamp(42px, 4.7vw, 64px);
+}
+
+.river-arena.is-mega .river-duck {
+  width: clamp(46px, 5vw, 70px);
+  height: clamp(36px, 4vw, 54px);
+}
+
 .river-duck.is-leader {
   filter: drop-shadow(0 0 14px rgba(255, 210, 63, 0.85)) drop-shadow(0 6px 8px rgba(4, 30, 52, 0.45));
 }
@@ -599,6 +610,11 @@ select:focus-visible {
 
 .river-duck.is-you {
   filter: drop-shadow(0 0 14px rgba(255, 210, 63, 0.98)) drop-shadow(0 4px 8px rgba(0, 0, 0, 0.45));
+}
+
+/* Bebek yang sedang menampilkan balon ucapan selalu di lapisan paling depan */
+.river-duck.has-speech {
+  z-index: 95 !important;
 }
 
 /* Jejak riak air putih di belakang tiap bebek */
@@ -640,6 +656,174 @@ select:focus-visible {
   white-space: nowrap;
   animation: floatPop 1.35s ease-out forwards;
   z-index: 60;
+}
+
+/* Geser popup jarak bila balon ucapan sedang aktif agar tidak bertumpuk */
+.river-duck.has-speech .duck-pop {
+  left: 90%;
+  bottom: 82%;
+}
+
+/* ==========================================================================
+   BALON UCAPAN (SPEECH BUBBLES DI ATAS BEBEK)
+   ========================================================================== */
+.duck-speech {
+  --bubble-bg: #ffffff;
+  --bubble-border: #38bdf8;
+  --bubble-ink: #0f172a;
+  --speech-tx: -50%;
+  --speech-scale: 1;
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 26px);
+  transform: translateX(var(--speech-tx)) scale(var(--speech-scale));
+  transform-origin: center bottom;
+  min-width: 82px;
+  max-width: 228px;
+  width: max-content;
+  padding: 7px 11px;
+  border-radius: 14px;
+  background: var(--bubble-bg);
+  border: 2.3px solid var(--bubble-border);
+  color: var(--bubble-ink);
+  font-family: var(--font-body);
+  font-size: 0.75rem;
+  font-weight: 800;
+  line-height: 1.24;
+  text-align: center;
+  white-space: normal;
+  word-break: break-word;
+  box-shadow: 0 8px 20px rgba(4, 24, 44, 0.38);
+  pointer-events: none;
+  z-index: 99;
+  animation: speechPopIn 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+.duck-speech.is-leaving {
+  animation: speechFadeOut 0.28s ease-in forwards;
+}
+
+/* Ekor komik dua lapis (border luar + isi dalam) */
+.duck-speech::before,
+.duck-speech::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.duck-speech::before {
+  top: 100%;
+  border-left: 8px solid transparent;
+  border-right: 8px solid transparent;
+  border-top: 9px solid var(--bubble-border);
+}
+
+.duck-speech::after {
+  top: calc(100% - 2px);
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
+  border-top: 7px solid var(--bubble-bg);
+}
+
+/* Penyelarasan tepi kiri/kanan (selaras computeSpeechAlign di app.js) */
+.duck-speech.speech-align-left {
+  left: -8px;
+  --speech-tx: 0%;
+  transform-origin: 26px bottom;
+}
+
+.duck-speech.speech-align-left::before,
+.duck-speech.speech-align-left::after {
+  left: 26px;
+}
+
+.duck-speech.speech-align-right {
+  left: auto;
+  right: -8px;
+  --speech-tx: 0%;
+  transform-origin: calc(100% - 26px) bottom;
+}
+
+.duck-speech.speech-align-right::before,
+.duck-speech.speech-align-right::after {
+  left: auto;
+  right: 18px;
+  transform: none;
+}
+
+/* Opsi balik balon ke bawah bebek jika posisi bebek berada dekat baris atas / HUD */
+.duck-speech.speech-below {
+  bottom: auto;
+  top: calc(100% + 7px);
+  transform-origin: center top;
+}
+
+.duck-speech.speech-below.speech-align-left { transform-origin: 26px top; }
+.duck-speech.speech-below.speech-align-right { transform-origin: calc(100% - 26px) top; }
+
+.duck-speech.speech-below::before {
+  top: auto;
+  bottom: 100%;
+  border-top: none;
+  border-bottom: 9px solid var(--bubble-border);
+}
+
+.duck-speech.speech-below::after {
+  top: auto;
+  bottom: calc(100% - 2px);
+  border-top: none;
+  border-bottom: 7px solid var(--bubble-bg);
+}
+
+/* Label pengucap kecil di atas kalimat (opsional) */
+.duck-speech-actor {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 0.64rem;
+  font-weight: 800;
+  opacity: 0.78;
+  margin-bottom: 1px;
+  letter-spacing: 0.2px;
+}
+
+/* 4 Kategori Tema Balon Ucapan */
+.duck-speech.speech-fast {
+  --bubble-bg: #fef9c3;
+  --bubble-border: #eab308;
+  --bubble-ink: #713f12;
+  box-shadow: 0 0 18px rgba(250, 204, 21, 0.55), 0 8px 20px rgba(4, 24, 44, 0.36);
+}
+
+.duck-speech.speech-mid {
+  --bubble-bg: #e0f2fe;
+  --bubble-border: #0284c7;
+  --bubble-ink: #0c4a6e;
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.42), 0 8px 18px rgba(4, 24, 44, 0.32);
+}
+
+.duck-speech.speech-teammateWrong {
+  --bubble-bg: #ffedd5;
+  --bubble-border: #f97316;
+  --bubble-ink: #7c2d12;
+  box-shadow: 0 0 14px rgba(249, 115, 22, 0.38), 0 8px 18px rgba(4, 24, 44, 0.34);
+}
+
+.duck-speech.speech-opponentWrong {
+  --bubble-bg: #fee2e2;
+  --bubble-border: #ef4444;
+  --bubble-ink: #991b1b;
+  min-width: 68px;
+  max-width: 145px;
+  padding: 5px 10px;
+  font-family: var(--font-display);
+  font-size: 0.88rem;
+  font-weight: 800;
+  letter-spacing: 0.2px;
+  box-shadow: 0 0 16px rgba(239, 68, 68, 0.45), 0 6px 16px rgba(4, 24, 44, 0.36);
 }
 
 /* Papan nama balap bersudut (gaya Nugget / Toffee / Maple di gambar referensi) */
@@ -731,6 +915,25 @@ select:focus-visible {
   flex-shrink: 0;
 }
 
+/* Ringkas tag pada jumlah tim banyak (9-20 tim) */
+.river-arena.is-crowded .duck-tag-dist,
+.river-arena.is-mega .duck-tag-dist {
+  display: none;
+}
+
+.river-arena.is-mega .river-duck:not(.is-leader):not(.is-you):not(.has-speech) .duck-tag-rank {
+  min-width: 17px;
+  padding: 1px 4px;
+  font-size: 0.65rem;
+}
+
+.river-arena.is-mega .river-duck:not(.is-leader):not(.is-you):not(.has-speech) .duck-tag-name {
+  padding: 1px 6px 1px 5px;
+  font-size: 0.65rem;
+  border-bottom-width: 2px;
+  max-width: 78px;
+}
+
 .river-arena.hide-tags .duck-tag { opacity: 0; }
 
 /* Mini Live River View di layar soal Player */
@@ -782,16 +985,16 @@ select:focus-visible {
 
 .river-arena.is-mini {
   flex: 0 0 auto;
-  height: 142px;
-  min-height: 142px;
+  height: 146px;
+  min-height: 146px;
   border-radius: 16px;
   border: 2px solid rgba(125, 211, 252, 0.55);
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35), inset 0 -10px 18px rgba(3, 27, 48, 0.36);
 }
 
 .river-arena.is-mini .river-bank-svg {
-  height: 36%;
-  min-height: 46px;
+  height: 35%;
+  min-height: 44px;
   max-height: 54px;
 }
 
@@ -801,12 +1004,40 @@ select:focus-visible {
 .river-arena.is-mini .river-finish-flag { top: -15px; font-size: 0.85rem; }
 .river-arena.is-mini .river-finish-label { display: none; }
 .river-arena.is-mini .river-duck { width: 48px; height: 38px; }
+.river-arena.is-mini.is-crowded .river-duck { width: 40px; height: 32px; }
+.river-arena.is-mini.is-mega .river-duck { width: 35px; height: 28px; }
 .river-arena.is-mini .duck-wake { width: 24px; height: 9px; }
 .river-arena.is-mini .duck-tag { bottom: 90%; border-width: 1.2px; }
 .river-arena.is-mini .duck-tag-rank { min-width: 16px; padding: 1px 4px; font-size: 0.62rem; }
 .river-arena.is-mini .duck-tag-name { padding: 1px 6px 1px 5px; font-size: 0.62rem; border-bottom-width: 2px; max-width: 78px; }
 .river-arena.is-mini .duck-tag-dist { display: none; }
-.river-arena.is-mini .river-duck:not(.is-you):not(.is-leader) .duck-tag { display: none; }
+.river-arena.is-mini .river-duck:not(.is-you):not(.is-leader):not(.has-speech) .duck-tag { display: none; }
+
+/* Ukuran balon ucapan lebih ringkas di Mini River View */
+.river-arena.is-mini .duck-speech {
+  bottom: calc(100% + 18px);
+  max-width: 168px;
+  padding: 4px 8px;
+  border-width: 1.8px;
+  border-radius: 10px;
+  font-size: 0.62rem;
+  line-height: 1.2;
+}
+
+.river-arena.is-mini .duck-speech.speech-below {
+  bottom: auto;
+  top: calc(100% + 5px);
+}
+
+.river-arena.is-mini .duck-speech.speech-opponentWrong {
+  font-size: 0.7rem;
+  padding: 3px 7px;
+  max-width: 112px;
+}
+
+.river-arena.is-mini .duck-speech-actor {
+  font-size: 0.56rem;
+}
 
 /* Layar penuh balapan di Player */
 .river-arena.is-player-full {
@@ -817,6 +1048,8 @@ select:focus-visible {
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
 }
 .river-arena.is-player-full .river-duck { width: 64px; height: 50px; }
+.river-arena.is-player-full.is-crowded .river-duck { width: 52px; height: 40px; }
+.river-arena.is-player-full.is-mega .river-duck { width: 44px; height: 34px; }
 
 /* ==========================================================================
    HOST GAME VIEW (ARENA SUNGAI BESAR + DOCK KONTROL)
@@ -910,7 +1143,7 @@ select:focus-visible {
   font-size: 0.72rem;
 }
 
-/* Panel Soal Mode Klasik (jika Host memilih mode Classic) */
+/* Panel Soal Mode Klasik */
 .classic-question-panel {
   padding: 12px 16px;
   background: rgba(11, 24, 42, 0.96);
@@ -1288,7 +1521,16 @@ select:focus-visible {
 }
 .team-input-row input:focus { border-color: var(--gold); }
 
-.preset-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+/* Scroll rapi saat memilih hingga 20 tim */
+.preset-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+  max-height: 116px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
 .preset-chip {
   padding: 5px 11px;
   border-radius: 999px;
@@ -1302,7 +1544,15 @@ select:focus-visible {
 .preset-chip:hover:not(:disabled) { background: rgba(56, 189, 248, 0.25); }
 .preset-chip.is-used { opacity: 0.38; cursor: default; border-style: dashed; }
 
-.teams-list { display: flex; flex-wrap: wrap; gap: 9px; margin: 8px 0 10px; }
+.teams-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin: 8px 0 10px;
+  max-height: 230px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
 .team-chip {
   display: inline-flex;
   align-items: center;
@@ -1393,7 +1643,7 @@ select:focus-visible {
 .toggle-switch input:checked + .toggle-slider::before { transform: translateX(22px); background: #ffffff; }
 
 /* Lobby */
-.lobby-card { text-align: center; max-width: 760px; width: min(94%, 760px); margin: 20px auto 30px; }
+.lobby-card { text-align: center; max-width: 780px; width: min(94%, 780px); margin: 20px auto 30px; }
 .lobby-grid { display: grid; grid-template-columns: auto 1fr; gap: 22px; align-items: start; text-align: left; margin: 16px 0; }
 .lobby-qr-col { text-align: center; }
 
@@ -1472,7 +1722,16 @@ select:focus-visible {
 }
 .player-chip-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
 
-.team-status { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; justify-content: center; }
+.team-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+  justify-content: center;
+  max-height: 152px;
+  overflow-y: auto;
+  padding: 2px 4px;
+}
 .team-status-item {
   display: inline-flex;
   align-items: center;
@@ -1619,7 +1878,7 @@ select:focus-visible {
 .podium-2 .podium-block { height: 80px; background: linear-gradient(180deg, #e2e8f0 0%, #94a3b8 100%); }
 .podium-3 .podium-block { height: 60px; background: linear-gradient(180deg, #fdba74 0%, #c2410c 100%); color: #fff7ed; }
 
-.standings { margin: 16px 0; text-align: left; display: flex; flex-direction: column; gap: 8px; }
+.standings { margin: 16px 0; text-align: left; display: flex; flex-direction: column; gap: 8px; max-height: 420px; overflow-y: auto; padding-right: 4px; }
 .standing-row {
   display: flex;
   align-items: center;
@@ -1688,7 +1947,16 @@ select:focus-visible {
 }
 .error-msg.show { display: block; }
 
-.team-select-list { display: flex; flex-direction: column; gap: 9px; margin-top: 12px; text-align: left; }
+.team-select-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-top: 12px;
+  text-align: left;
+  max-height: 56vh;
+  overflow-y: auto;
+  padding-right: 4px;
+}
 .team-select-item {
   width: 100%;
   display: flex;
@@ -1867,6 +2135,17 @@ select:focus-visible {
 .result-feedback .fb-title { font-size: 1.14rem; display: block; }
 .result-feedback .fb-sub { font-family: var(--font-body); font-size: 0.84rem; font-weight: 700; opacity: 0.94; }
 
+.fb-quote {
+  margin-top: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  font-family: var(--font-body);
+  font-size: 0.8rem;
+  font-weight: 800;
+  font-style: italic;
+}
+
 /* Progress bar jeda auto-lanjut ke soal berikutnya */
 .auto-next-bar {
   width: 100%;
@@ -1958,6 +2237,15 @@ select:focus-visible {
 @keyframes leafBob { 0%, 100% { transform: translate(0, 0) rotate(12deg); } 50% { transform: translate(-8px, 3px) rotate(24deg); } }
 @keyframes wakePulse { 0%, 100% { opacity: 0.55; transform: skewX(-14deg) scaleX(0.9); } 50% { opacity: 0.88; transform: skewX(-14deg) scaleX(1.08); } }
 @keyframes floatPop { 0% { opacity: 0; transform: translate(-50%, 6px) scale(0.75); } 20% { opacity: 1; transform: translate(-50%, -8px) scale(1.05); } 100% { opacity: 0; transform: translate(-50%, -30px) scale(0.95); } }
+@keyframes speechPopIn {
+  0% { opacity: 0; transform: translateX(var(--speech-tx)) translateY(8px) scale(calc(var(--speech-scale) * 0.65)); }
+  70% { opacity: 1; transform: translateX(var(--speech-tx)) translateY(-2px) scale(calc(var(--speech-scale) * 1.04)); }
+  100% { opacity: 1; transform: translateX(var(--speech-tx)) translateY(0) scale(var(--speech-scale)); }
+}
+@keyframes speechFadeOut {
+  from { opacity: 1; transform: translateX(var(--speech-tx)) translateY(0) scale(var(--speech-scale)); }
+  to { opacity: 0; transform: translateX(var(--speech-tx)) translateY(-8px) scale(calc(var(--speech-scale) * 0.92)); }
+}
 @keyframes duckFloat { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-6px) rotate(2deg); } }
 @keyframes duckBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.8px); } }
 @keyframes wingFlap { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-10deg) translateY(-1px); } }
@@ -1990,11 +2278,12 @@ select:focus-visible {
   .podium { gap: 6px; }
   .podium-duck { width: 52px; height: 42px; }
   .podium-1 .podium-duck { width: 64px; height: 50px; }
+  .duck-speech { max-width: 175px; font-size: 0.68rem; }
 }
 
 @media (max-width: 420px) {
   .card h1 { font-size: 1.55rem; }
-  .river-arena.is-mini { height: 128px; min-height: 128px; }
+  .river-arena.is-mini { height: 132px; min-height: 132px; }
   .river-arena.is-mini .river-duck { width: 42px; height: 34px; }
   .duck-trio .hero-duck { width: 82px; height: 64px; }
   .duck-trio .hero-duck-side { width: 48px; height: 38px; }

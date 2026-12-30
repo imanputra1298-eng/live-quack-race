@@ -23,7 +23,9 @@ export const MODES = {
   CLASSIC: "classic"
 };
 
+export const MAX_TEAMS = 20;
 export const AUTO_ADVANCE_DELAY_MS = 1100;
+export const SPEECH_DISPLAY_MS = 3800;
 export const DURATION = 20;
 export const DRIFT = 1.5;
 export const BASE_POINTS = 90;
@@ -32,9 +34,12 @@ export const FINISH_PER_Q = 140;
 export const SYNC_BONUS = 20;
 export const STREAK_BONUS = [0, 0, 10, 20, 30, 50];
 
+// 20 warna berbeda untuk maksimal 20 tim
 export const COLORS = [
-  "#ffd23f", "#ff6b6b", "#4cc9f0", "#ff9f1c",
-  "#c77dff", "#80ed99", "#ff85c0", "#f8fafc"
+  "#ffd23f", "#ff6b6b", "#4cc9f0", "#ff9f1c", "#c77dff",
+  "#80ed99", "#ff85c0", "#f8fafc", "#f97316", "#ef4444",
+  "#22c55e", "#a855f7", "#ec4899", "#eab308", "#14b8a6",
+  "#6366f1", "#84cc16", "#fb7185", "#d97706", "#94a3b8"
 ];
 
 export const OPTION_COLORS = [
@@ -45,9 +50,64 @@ export const OPTION_COLORS = [
 ];
 
 export const TEAM_PRESETS = [
-  "Nugget", "Toffee", "Maple", "Bebek Kilat",
-  "Quack Squad", "Golden Duck", "Aqua Nitro", "Kwek Legend"
+  "Nugget", "Toffee", "Maple", "Bebek Kilat", "Quack Squad",
+  "Golden Duck", "Aqua Nitro", "Kwek Legend", "Turbo Pond", "Wave Riders",
+  "Super Paruh", "Duck Force", "Splash Hero", "River King", "Pebble Duck",
+  "Mango Quack", "Bubble Jet", "Rapid Wing", "Captain Bill", "Sunny Duck"
 ];
+
+// Balon ucapan di lintasan balap
+export const SPEECH_QUOTES = {
+  fast: [
+    "Cuma segitu doang soalnya? Gampang banget!",
+    "Maaf ya yang di belakang, debu kami kena mata nggak?",
+    "Otaknya masih encer nih, belum panas sama sekali!",
+    "Minggir-minggir, jalur khusus orang pintar mau lewat!",
+    "Tolong kasih soal yang lebih susah dong, ngantuk nih!"
+  ],
+  mid: [
+    "Duh, kepencet eh malah bener!",
+    "Maaf nggak sengaja pinter, jangan iri ya!",
+    "Cuma hoki kok ini, seriusan deh...",
+    "Lagi merem aja bisa jawab, apalagi melek?",
+    "Astaga, ternyata gampang banget ya kalau mikir!"
+  ],
+  teammateWrong: [
+    "Waduh, beban tim bertambah satu!",
+    "Yakin itu bukan kepencet?",
+    "Gak apa-apa, yang penting berpartisipasi... walau salah.",
+    "Bebek kita mundur teratur gara-gara kamu, bro!",
+    "Sinyal aman, tapi otaknya agak nge-lag ya?",
+    "Tolong ya, ini kerja tim, bukan kerja bakti.",
+    "Aduh, nyangkut di soal segampang itu?",
+    "Pencetnya pakai mata merem ya?"
+  ],
+  opponentWrong: [
+    "Zonk!",
+    "Tetot! ❌",
+    "Halu!",
+    "Salah woy!",
+    "Ngantuk?",
+    "Yakin?"
+  ]
+};
+
+export function getCorrectSpeechTier(remainingRatio) {
+  const ratio = Number(remainingRatio);
+  if (!Number.isFinite(ratio)) return null;
+  if (ratio > 0.7) return "fast";
+  if (ratio > 0.5) return "mid";
+  return null;
+}
+
+export function pickSpeechQuote(category, excludeText = "") {
+  const list = SPEECH_QUOTES[category];
+  if (!Array.isArray(list) || list.length === 0) return "";
+  if (list.length === 1) return list[0];
+  const candidates = excludeText ? list.filter(t => t !== excludeText) : list;
+  const pool = candidates.length > 0 ? candidates : list;
+  return pool[randomInt(pool.length)];
+}
 
 export const OPTION_LETTERS = ["A", "B", "C", "D"];
 export const OPTION_SHAPES = ["▲", "◆", "●", "■"];
@@ -375,17 +435,31 @@ export function riverBackdropSVG(idPrefix = "rv", compact = false) {
   </svg>`;
 }
 
-// Kedalaman Y & skala bebek agar tersusun berlapis alami di atas air
+// Kedalaman Y & skala bebek (adaptif hingga 20 tim)
 export function getDuckDepthStyle(idx, total, compact = false) {
   const safeTotal = Math.max(1, Number(total) || 1);
   const ratio = safeTotal === 1 ? 0.5 : Math.max(0, Math.min(1, idx / (safeTotal - 1)));
-  const isSmallGroup = safeTotal <= 3;
+  const isSmall = safeTotal <= 3;
+  const isMega = safeTotal > 12;
+  const isCrowded = safeTotal > 8;
 
-  const topMin = compact ? (isSmallGroup ? 48 : 42) : (isSmallGroup ? 44 : 36);
-  const topMax = compact ? (isSmallGroup ? 76 : 80) : (isSmallGroup ? 74 : 82);
+  const topMin = compact
+    ? (isSmall ? 48 : isCrowded ? 38 : 42)
+    : (isSmall ? 44 : isCrowded ? 32 : 36);
+  const topMax = compact
+    ? (isSmall ? 76 : isCrowded ? 86 : 80)
+    : (isSmall ? 74 : isCrowded ? 87 : 82);
+
+  const scaleMin = compact
+    ? (isMega ? 0.56 : isCrowded ? 0.66 : 0.86)
+    : (isMega ? 0.62 : isCrowded ? 0.72 : 0.84);
+  const scaleMax = compact
+    ? (isMega ? 0.72 : isCrowded ? 0.84 : 1.06)
+    : (isMega ? 0.82 : isCrowded ? 0.92 : 1.08);
+
   const topPct = topMin + ratio * (topMax - topMin);
-  const scale = compact ? (0.86 + ratio * 0.2) : (0.84 + ratio * 0.24);
-  return { topPct, scale, zBase: 10 + Math.round(ratio * 20) };
+  const scale = scaleMin + ratio * (scaleMax - scaleMin);
+  return { topPct, scale, zBase: 10 + Math.round(ratio * 24) };
 }
 
 // Pemetaan jarak ke koridor renang horizontal agar tidak keluar batas tepi sungai
@@ -401,6 +475,14 @@ export function computeTagAlign(pct) {
   const p = Number(pct) || 0;
   if (p < 14) return "tag-align-left";
   if (p > 84) return "tag-align-right";
+  return "";
+}
+
+// Hindari balon ucapan terpotong di sisi kiri/kanan arena
+export function computeSpeechAlign(pct) {
+  const p = Number(pct) || 0;
+  if (p < 22) return "speech-align-left";
+  if (p > 74) return "speech-align-right";
   return "";
 }
 
