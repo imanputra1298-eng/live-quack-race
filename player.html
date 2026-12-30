@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Player - Quack Race</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@800&family=Nunito:wght@500;800&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<link rel="stylesheet" href="style.css"></head>
+<body class="p-4 max-w-md mx-auto">
+<form id="join" class="card space-y-3">
+  <h1 class="text-3xl">Gabung Game</h1>
+  <input id="code" inputmode="numeric" maxlength="6" placeholder="Game ID (6 angka)" required>
+  <input id="team" maxlength="12" placeholder="Team ID, contoh TIM-01" required>
+  <input id="tname" maxlength="20" placeholder="Nama Tim (diisi pemain pertama)">
+  <input id="name" maxlength="20" placeholder="Nama kamu" required>
+  <button class="btn w-full">Gabung</button>
+</form>
+<main id="play" class="hidden space-y-3">
+  <div id="status" class="card"></div>
+  <h2 id="q" class="text-xl text-center"></h2>
+  <div id="answers" class="grid grid-cols-2 gap-3"></div>
+  <p id="msg" class="text-center text-lg font-extrabold" aria-live="polite"></p>
+</main>
+<script type="module">
+import { init, db, uid, ref, onValue, get, set, update, serverTimestamp, onDisconnect, esc, rank } from "./app.js";
+const $ = id => document.getElementById(id);
+await init();
+let code, teamId, meta = {}, question, teams = {}, result, choice = null, curQ = -1;
+const path = p => ref(db, `rooms/${code}/${p}`);
+
+$("join").onsubmit = async e => {
+  e.preventDefault();
+  const btn = e.submitter; btn.disabled = true;
+  try {
+    code = $("code").value.trim();
+    teamId = $("team").value.trim().toUpperCase().replace(/[^A-Z0-9-]/g, "");
+    const name = $("name").value.trim(), tname = $("tname").value.trim();
+    if (!/^\d{6}$/.test(code) || !(await get(path("host"))).exists()) throw new Error("Room tidak ditemukan.");
+    if (!teamId || !name) throw new Error("Team ID dan nama wajib diisi.");
+    if (!(await get(path("teams/" + teamId))).exists()) {
+      if (!tname) throw new Error("Kamu pemain pertama di tim ini, isi Nama Tim.");
+      try { await set(path("teams/" + teamId), { name: tname, distance: 0 }); }
+      catch (err) { if (!(await get(path("teams/" + teamId))).exists()) throw err; }
+    }
+    const members = Object.entries((await get(path("players"))).val() || {}).filter(([id, p]) => id !== uid && p.teamId === teamId);
+    if (members.length >= 5) throw new Error("Tim sudah penuh (maksimal 5 orang).");
+    await set(path("players/" + uid), { name, teamId, online: true });
+    sessionStorage.quackPlayer = JSON.stringify({ code, teamId });
+    enter();
+  } catch (err) { alert(err.message); btn.disabled = false; }
+};
+if (sessionStorage.quackPlayer) { ({ code, teamId } = JSON.parse(sessionStorage.quackPlayer)); enter(); }
+
+function enter() {
+  $("join").classList.add("hidden"); $("play").classList.remove("hidden");
+  onValue(ref(db, ".info/connected"), s => {
+    if (!s.val()) return;
+    const online = path(`players/${uid}/online`);
+    onDisconnect(online).set(false).then(() => set(online, true));
+  });
+  onValue(path("teams"), s => { teams = s.val() || {}; draw(); });
+  onValue(path("results/" + uid), s => { result = s.val(); draw(); });
+  onValue(path("question"), s => { question = s.val(); draw(); });
+  onValue(path("meta"), async s => {
+    meta = s.val() || {};
+    if (meta.q !== curQ) {
+      curQ = meta.q; choice = null;
+      const old = curQ >= 0 && (await get(path(`answers/${curQ}/${uid}`))).val();
+      if (old) choice = old.choice;
+    }
+    draw();
+  });
+}
+async function answer(i) {
+  if (choice !== null || meta.status !== "active") return;
+  choice = i; draw(); // kunci tombol seketika (anti klik ganda)
+  try { await set(path(`answers/${meta.q}/${uid}`), { choice: i, at: serverTimestamp() }); }
+  catch { $("msg").textContent = "Jawaban tidak terkirim."; }
+}
+function draw() {
+  const t = teams[teamId], pos = rank(teams).findIndex(([id]) => id === teamId) + 1;
+  $("status").innerHTML = t ? `<b class="display text-2xl">${esc(t.name)}</b> (${esc(teamId)})<br>Peringkat ${pos}/${Object.keys(teams).length}, jarak ${Math.round(t.distance)} m<br>Streak kamu: ${result?.streak || 0} 🔥` : "Memuat tim…";
+  const s = meta.status, mine = result && result.q === meta.q;
+  const show = (s === "active" || s === "reveal") && question;
+  $("q").textContent = show ? question.text : "";
+  $("answers").innerHTML = show ? question.options.map((o, i) => `<button class="ans c${i} ${choice === i ? "picked" : ""}" ${s !== "active" || choice !== null ? "disabled" : ""}>${"▲◆●■"[i]} ${esc(o)}${s === "reveal" && meta.answer === i ? " ✓" : ""}</button>`).join("") : "";
+  [...$("answers").children].forEach((b, i) => b.onclick = () => answer(i));
+  $("msg").textContent =
+    s === "lobby" ? "Menunggu Host memulai…" :
+    s === "podium" ? `Selesai! Timmu peringkat ${pos}.` :
+    mine && choice !== null ? (result.ok ? `Benar! Bebek maju ${result.gain.toFixed(1)} m` : "Salah, bebekmu terpeleset!") :
+    s === "reveal" ? "Waktu habis." :
+    choice !== null ? "Jawaban terkirim…" : "";
+}
+</script></body></html>

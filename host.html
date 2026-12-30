@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Host - Quack Race</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@800&family=Nunito:wght@500;800&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<link rel="stylesheet" href="style.css"></head>
+<body>
+<section id="setup" class="max-w-2xl mx-auto p-4 space-y-3">
+  <h1 class="text-3xl">Siapkan soal</h1>
+  <p>Format JSON: <code>q</code>, 4 <code>options</code>, dan <code>answer</code> (0–3).</p>
+  <textarea id="json" rows="14" class="font-mono text-sm"></textarea>
+  <button id="create" class="btn">Buat Room</button>
+</section>
+<section id="game" class="hidden">
+  <header class="flex flex-wrap gap-3 items-center justify-between p-3">
+    <div><div class="display text-3xl">Game ID: <span id="code"></span></div><div id="info"></div></div>
+    <ol id="top" class="flex flex-wrap gap-2"></ol>
+    <button id="next" class="btn">Mulai Game</button>
+  </header>
+  <div id="mini"></div>
+  <div id="river"><div id="world"></div></div>
+  <div id="panel" class="p-3 text-center"></div>
+</section>
+<div id="podium" class="hidden fixed inset-0 bg-[#12343bee] grid place-items-center p-4 z-20"></div>
+<script type="module">
+import { init, db, uid, ref, onValue, get, set, update, increment, serverTimestamp, now, score, esc, rank, duck, COLORS, SAMPLE, DURATION, DRIFT } from "./app.js";
+const $ = id => document.getElementById(id), PX = 8, START = 160;
+$("json").value = JSON.stringify(SAMPLE, null, 2);
+await init();
+let code, qs, meta = {}, teams = {}, players = {}, results = {}, answers = {}, stopAnswers, done = new Set(), busy = false;
+const ducks = {};
+const path = p => ref(db, `rooms/${code}${p ? "/" + p : ""}`);
+const length = () => qs.length * 140;
+
+$("create").onclick = async () => {
+  try {
+    qs = JSON.parse($("json").value);
+    if (!qs.length || !qs.every(x => x.q && x.options?.length === 4 && [0,1,2,3].includes(x.answer))) throw new Error("Tiap soal wajib punya q, 4 options, dan answer 0-3.");
+  } catch (e) { return alert("JSON soal tidak valid: " + e.message); }
+  do code = String(Math.floor(100000 + Math.random() * 900000));
+  while ((await get(path("host"))).exists());
+  await set(path(), { host: uid, meta: { status: "lobby", q: -1, drift: 0 } });
+  sessionStorage.quackHost = JSON.stringify({ code, qs });
+  start();
+};
+if (sessionStorage.quackHost) { ({ code, qs } = JSON.parse(sessionStorage.quackHost)); start(); }
+
+function start() {
+  $("setup").classList.add("hidden"); $("game").classList.remove("hidden");
+  $("code").textContent = code;
+  const L = length();
+  $("world").style.width = START + L * PX + 300 + "px";
+  for (let m = 0; m <= L; m += 100) mark(m, m ? m + " m" : "START");
+  mark(L, "", "finish");
+  onValue(path("teams"), s => { teams = s.val() || {}; syncDucks(); draw(); });
+  onValue(path("players"), s => { players = s.val() || {}; draw(); });
+  onValue(path("results"), s => results = s.val() || {});
+  onValue(path("meta"), s => {
+    const old = meta.q; meta = s.val() || {};
+    if (meta.q >= 0 && meta.q !== old) listenAnswers(meta.q);
+    draw();
+  });
+  requestAnimationFrame(frame);
+  setInterval(tick, 250);
+}
+function mark(m, text, cls = "") {
+  const d = document.createElement("div");
+  d.className = "mark " + cls; d.textContent = text; d.style.left = START + m * PX + "px";
+  $("world").append(d);
+}
+function syncDucks() {
+  Object.keys(teams).forEach(id => {
+    if (ducks[id]) return;
+    const i = Object.keys(ducks).length, color = COLORS[i % COLORS.length];
+    const lane = document.createElement("div"), el = document.createElement("div"), dot = document.createElement("i");
+    lane.className = "lane"; lane.style.cssText = `top:${i * 64}px;height:64px`;
+    el.className = "duck"; el.innerHTML = `<b>${esc(teams[id].name)}</b>` + duck(color);
+    dot.style.background = color;
+    $("world").append(lane, el); $("mini").append(dot);
+    $("world").style.height = (i + 1) * 64 + "px";
+    ducks[id] = { el, dot, i, x: teams[id].distance, slip: 0, boost: 0 };
+  });
+}
+function listenAnswers(q) {
+  stopAnswers?.(); done = new Set(); answers = {};
+  stopAnswers = onValue(path("answers/" + q), s => {
+    answers = s.val() || {};
+    if (!meta.startedAt) return;
+    for (const [pid, a] of Object.entries(answers)) {
+      const p = players[pid];
+      if (done.has(pid) || results[pid]?.q === q || !p || !teams[p.teamId]) continue;
+      done.add(pid);
+      const ok = a.choice === qs[q].answer;
+      const streak = ok ? (results[pid]?.q === q - 1 ? results[pid].streak : 0) + 1 : 0;
+      const members = Object.values(players).filter(x => x.teamId === p.teamId && x.online).length || 1;
+      const gain = ok ? score(DURATION - (a.at - meta.startedAt) / 1000, streak) / members : 0;
+      update(path(), { [`results/${pid}`]: { q, ok, streak, gain }, [`teams/${p.teamId}/distance`]: increment(gain) });
+      ducks[p.teamId][ok ? "boost" : "slip"] = performance.now() + 1500;
+    }
+    draw();
+  });
+}
+const elapsed = () => Math.max(0, Math.min(DURATION, (now() - (meta.startedAt || now())) / 1000));
+const drift = () => (meta.drift || 0) + (meta.status === "active" ? DRIFT * elapsed() : 0);
+
+let last = performance.now();
+function frame(t) {
+  const k = 1 - Math.exp(-6 * (t - last) / 1000); last = t;
+  let lead = 0;
+  for (const [id, d] of Object.entries(ducks)) {
+    const target = (teams[id]?.distance || 0) + drift();
+    d.x += (target - d.x) * k;
+    const shown = Math.min(d.x, length());
+    lead = Math.max(lead, shown);
+    d.el.style.transform = `translate(${START + shown * PX - 32}px, ${d.i * 64 + 8}px)`;
+    d.el.classList.toggle("slip", t < d.slip);
+    d.el.classList.toggle("boost", t < d.boost);
+    d.dot.style.left = shown / length() * 100 + "%";
+  }
+  const r = $("river");
+  r.scrollLeft += (Math.max(0, START + lead * PX - r.clientWidth * .65) - r.scrollLeft) * k;
+  requestAnimationFrame(frame);
+}
+
+function tick() {
+  if (meta.status !== "active") return;
+  const online = Object.entries(players).filter(([, p]) => p.online);
+  if (elapsed() >= DURATION || (online.length && online.every(([id]) => answers[id]))) reveal();
+  else $("info").textContent = `Sisa ${Math.ceil(DURATION - elapsed())} detik, ${Object.keys(answers).length}/${online.length} sudah menjawab`;
+}
+async function reveal() {
+  if (busy) return; busy = true;
+  const q = meta.q, patch = { "meta/status": "reveal", "meta/answer": qs[q].answer, "meta/drift": drift() };
+  for (const pid in players) if (!answers[pid]) patch["results/" + pid] = { q, ok: false, streak: 0, gain: 0 };
+  try { await update(path(), patch); } finally { busy = false; }
+}
+$("next").onclick = async () => {
+  if (meta.status === "active") return reveal();
+  if (meta.status === "podium") { delete sessionStorage.quackHost; return location.reload(); }
+  if (!Object.keys(teams).length) return alert("Belum ada tim yang bergabung.");
+  const q = meta.q + 1;
+  if (q >= qs.length) return update(path("meta"), { status: "podium" });
+  await update(path(), {
+    question: { text: qs[q].q, options: qs[q].options },
+    "meta/status": "active", "meta/q": q, "meta/answer": null, "meta/startedAt": serverTimestamp()
+  });
+};
+function draw() {
+  const s = meta.status, q = meta.q;
+  $("next").textContent = { lobby: "Mulai Game", active: "Tampilkan Jawaban", reveal: q + 1 >= qs?.length ? "Lihat Podium" : "Soal Berikutnya", podium: "Game Baru" }[s] || "…";
+  if (s !== "active") $("info").textContent = `${Object.keys(teams).length} tim, ${Object.values(players).filter(p => p.online).length} pemain online`;
+  $("top").innerHTML = rank(teams).slice(0, 5).map(([, t], i) => `<li class="card !p-2 text-sm">${i + 1}. <b>${esc(t.name)}</b> ${Math.round(t.distance)} m</li>`).join("");
+  $("panel").innerHTML = (s === "active" || s === "reveal")
+    ? `<h2 class="text-2xl mb-2">${q + 1}/${qs.length}. ${esc(qs[q].q)}</h2><div class="grid grid-cols-2 gap-2">` +
+      qs[q].options.map((o, i) => `<div class="ans c${i} !min-h-0" style="opacity:${s === "reveal" && i !== qs[q].answer ? .25 : 1}">${esc(o)}${s === "reveal" && i === qs[q].answer ? " ✓" : ""}</div>`).join("") + "</div>"
+    : `<p class="text-xl">Buka player.html lalu masukkan Game ID di atas.</p>`;
+  $("podium").classList.toggle("hidden", s !== "podium");
+  if (s === "podium") {
+    $("podium").innerHTML = `<div class="card text-center w-full max-w-lg"><h2 class="text-4xl">Podium Akhir</h2>` +
+      rank(teams).slice(0, 3).map(([id, t], i) => `<div class="flex items-center gap-3 justify-center my-2"><span class="text-4xl">${"🥇🥈🥉"[i * 2]}${"🥇🥈🥉"[i * 2 + 1]}</span><span class="w-20 h-16">${duck(COLORS[ducks[id].i % 8])}</span><b class="text-xl">${esc(t.name)} (${Math.round(t.distance)} m)</b></div>`).join("") +
+      `<button class="btn mt-3" id="again">Game Baru</button></div>`;
+    $("again").onclick = () => $("next").click();
+  }
+}
+</script></body></html>

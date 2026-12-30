@@ -1,0 +1,27 @@
+:root{--ink:#12343b;--river:#1b9aaa;--duck:#ffd23f}
+body{font-family:Nunito,sans-serif;background:#e8f7f5;color:var(--ink);margin:0;min-height:100dvh}
+h1,h2,.display{font-family:'Baloo 2',cursive;font-weight:800}
+.card{background:#fff;border:3px solid var(--ink);border-radius:18px;padding:1rem;box-shadow:0 5px 0 var(--ink)}
+input,textarea{width:100%;border:2px solid var(--ink);border-radius:10px;padding:.6rem;background:#fff}
+.btn{display:inline-block;background:var(--duck);border:3px solid var(--ink);border-radius:14px;padding:.6rem 1.2rem;font-weight:800;box-shadow:0 4px 0 var(--ink)}
+.btn:active{transform:translateY(3px);box-shadow:none}
+.hidden{display:none!important}
+.ans{min-height:26vh;border-radius:16px;color:#fff;font-weight:800;font-size:1.15rem;padding:.7rem;text-shadow:0 1px 2px #0008}
+.ans:disabled{opacity:.4}
+.ans.picked{opacity:1;outline:5px solid var(--ink)}
+.c0{background:#e21b3c}.c1{background:#1368ce}.c2{background:#d89e00}.c3{background:#26890c}
+#river{height:56vh;overflow:auto;background:repeating-linear-gradient(175deg,#1b9aaa 0 30px,#1fa8b9 30px 60px);border-block:14px solid #5a9e4b}
+#world{position:relative;min-height:100%;overflow:hidden}
+.lane{position:absolute;left:0;width:100%;border-bottom:2px dashed #fff5}
+.mark{position:absolute;top:0;bottom:0;border-left:2px solid #fff6;color:#fff;font-weight:800;padding-left:4px}
+.finish{width:22px;border:0;padding:0;background:conic-gradient(#000 25%,#fff 0 50%,#000 0 75%,#fff 0) 0 0/22px 22px}
+.duck{position:absolute;left:0;top:0;width:64px;height:48px;will-change:transform}
+.duck b{position:absolute;right:100%;top:14px;white-space:nowrap;font-size:12px;background:#12343bcc;color:#fff;padding:0 6px;border-radius:8px}
+.duck svg{animation:bob 1.2s ease-in-out infinite}
+.duck.slip svg{animation:spin .5s linear infinite;filter:grayscale(.5)}
+.duck.boost::before{content:"";position:absolute;right:50px;top:18px;width:90px;height:22px;border-radius:50%;background:linear-gradient(90deg,transparent,#fff);animation:wave .25s infinite alternate}
+@keyframes bob{50%{transform:translateY(-4px) rotate(-3deg)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes wave{to{transform:scaleY(1.7);opacity:.6}}
+#mini{position:relative;height:18px;background:var(--river);border-radius:9px;margin:.4rem 12px}
+#mini i{position:absolute;top:3px;width:12px;height:12px;border-radius:50%;border:2px solid var(--ink);transform:translateX(-50%)}

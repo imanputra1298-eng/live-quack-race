@@ -1,0 +1,30 @@
+{
+  "rules": {
+    "rooms": {
+      "$code": {
+        ".read": "auth != null",
+        ".write": "auth != null && ((!data.exists() && newData.child('host').val() === auth.uid) || data.child('host').val() === auth.uid)",
+        "teams": {
+          "$team": {
+            ".write": "auth != null && !data.exists() && root.child('rooms/'+$code+'/host').exists() && newData.child('distance').val() === 0",
+            ".validate": "newData.hasChildren(['name','distance']) && newData.child('name').val().length <= 20"
+          }
+        },
+        "players": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && root.child('rooms/'+$code+'/host').exists()",
+            ".validate": "newData.hasChildren(['name','teamId'])"
+          }
+        },
+        "answers": {
+          "$q": {
+            "$uid": {
+              ".write": "auth != null && auth.uid === $uid && !data.exists() && root.child('rooms/'+$code+'/meta/status').val() === 'active' && root.child('rooms/'+$code+'/meta/q').val() + '' === $q",
+              ".validate": "newData.child('choice').isNumber() && newData.child('choice').val() >= 0 && newData.child('choice').val() <= 3 && newData.child('at').val() === now"
+            }
+          }
+        }
+      }
+    }
+  }
+}
