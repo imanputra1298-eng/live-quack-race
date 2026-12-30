@@ -1270,27 +1270,80 @@
     }
   });
 
+  function drawQRToCanvas(text, size = 220) {
+    const qr = window.qrcode(0, "M");
+    qr.addData(text);
+    qr.make();
+
+    const count = qr.getModuleCount();
+    const margin = 2;
+    const totalModules = count + margin * 2;
+    const cellSize = Math.max(2, Math.floor(size / totalModules));
+    const actualSize = cellSize * totalModules;
+
+    const canvas = document.createElement("canvas");
+    canvas.width = actualSize;
+    canvas.height = actualSize;
+
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, actualSize, actualSize);
+    ctx.fillStyle = "#07111f";
+
+    for (let row = 0; row < count; row++) {
+      for (let col = 0; col < count; col++) {
+        if (qr.isDark(row, col)) {
+          ctx.fillRect(
+            (col + margin) * cellSize,
+            (row + margin) * cellSize,
+            cellSize,
+            cellSize
+          );
+        }
+      }
+    }
+    return canvas;
+  }
+
   function renderQRCode(code) {
     const playerURL = getPlayerJoinURL(code);
     qrContainer.innerHTML = "";
     qrHint.textContent = `Scan QR atau buka player.html dan ketik kode ${code}.`;
 
-    if (window.QRCode && typeof window.QRCode.toCanvas === "function") {
-      const canvas = document.createElement("canvas");
-      qrContainer.appendChild(canvas);
-      window.QRCode.toCanvas(
-        canvas,
-        playerURL,
-        { width: 220, margin: 2, color: { dark: "#07111f", light: "#ffffff" } },
-        err => {
-          if (err) {
-            qrContainer.innerHTML = `<div class="qr-fallback">QR gagal dibuat.<br>Bagikan link:<br>${esc(playerURL)}</div>`;
-          }
-        }
-      );
-    } else {
-      qrContainer.innerHTML = `<div class="qr-fallback">Library QR offline.<br>Buka tautan:<br>${esc(playerURL)}</div>`;
+    const showImageOrTextFallback = () => {
+      const img = document.createElement("img");
+      img.width = 220;
+      img.height = 220;
+      img.alt = `QR Code Room ${code}`;
+      img.src = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=8&data=${encodeURIComponent(playerURL)}`;
+      img.onerror = () => {
+        qrContainer.innerHTML = `<div class="qr-fallback">QR tidak dapat dimuat.<br>Bagikan link:<br>${esc(playerURL)}</div>`;
+      };
+      qrContainer.innerHTML = "";
+      qrContainer.appendChild(img);
+    };
+
+    if (typeof window.qrcode === "function") {
+      try {
+        qrContainer.appendChild(drawQRToCanvas(playerURL, 220));
+      } catch (_) {
+        showImageOrTextFallback();
+      }
+      return;
     }
+
+    const fallbackScript = document.createElement("script");
+    fallbackScript.src = "https://unpkg.com/qrcode-generator@1.4.4/qrcode.js";
+    fallbackScript.onload = () => {
+      if (typeof window.qrcode === "function") {
+        qrContainer.innerHTML = "";
+        qrContainer.appendChild(drawQRToCanvas(playerURL, 220));
+      } else {
+        showImageOrTextFallback();
+      }
+    };
+    fallbackScript.onerror = showImageOrTextFallback;
+    document.head.appendChild(fallbackScript);
   }
 
   btnCopyCode.addEventListener("click", () => copyText(state.roomCode, `Kode ${state.roomCode} disalin!`));
