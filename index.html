@@ -11,196 +11,50 @@
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 <style>
-  /* Penyesuaian khusus halaman beranda agar .topbar penuh selebar layar */
-  .landing-body {
-    display: flex;
-    flex-direction: column;
-    padding: 0;
-  }
-
-  .landing-main {
-    flex: 1;
-    display: grid;
-    place-items: center;
-    width: 100%;
-    padding: 20px 16px 32px;
+  /* Penyesuaian ringan khusus nameplate trio bebek di panggung beranda */
+  .hero-duck-item {
     position: relative;
-    z-index: 1;
-  }
-
-  .landing-card {
-    margin: 0 auto;
-    padding: 30px 26px 24px;
-  }
-
-  .landing-card .hero-stage {
-    width: 100%;
-    height: 138px;
-    padding: 12px 12px 16px;
-    border-radius: 20px;
-    cursor: pointer;
-    appearance: none;
-    -webkit-appearance: none;
-    font: inherit;
-    color: inherit;
-    transition: transform 0.16s ease, border-color 0.2s ease, box-shadow 0.2s ease;
-  }
-
-  .landing-card .hero-stage:hover {
-    border-color: rgba(255, 210, 63, 0.55);
-    box-shadow: 0 0 24px rgba(56, 189, 248, 0.24);
-  }
-
-  .landing-card .hero-stage:active {
-    transform: scale(0.985);
-  }
-
-  .duck-trio {
-    display: flex;
+    display: inline-flex;
     align-items: flex-end;
     justify-content: center;
-    gap: 8px;
-    position: relative;
-    z-index: 2;
-    transform: translateY(4px);
-  }
-
-  .duck-trio .hero-duck,
-  .duck-trio .hero-duck-side {
-    display: inline-flex;
     flex-shrink: 0;
   }
 
-  .quack-bubble {
-    position: absolute;
-    top: 10px;
-    left: 50%;
-    transform: translate(34px, 6px) scale(0.75);
-    padding: 4px 11px;
-    border-radius: 999px;
-    background: #fffbeb;
-    color: #0f172a;
-    border: 2px solid #f59e0b;
-    font-family: var(--font-display);
-    font-size: 0.85rem;
-    font-weight: 800;
-    line-height: 1.1;
-    white-space: nowrap;
-    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
-    opacity: 0;
-    pointer-events: none;
-    z-index: 5;
-    transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+  .hero-stage .hero-duck-item .duck-tag {
+    bottom: 94%;
+    border-width: 1.3px;
   }
 
-  .quack-bubble.show {
-    opacity: 1;
-    transform: translate(34px, 0) scale(1);
+  .hero-stage .hero-duck-item .duck-tag-rank {
+    min-width: 17px;
+    padding: 1px 4px;
+    font-size: 0.64rem;
   }
 
-  .hero-hint {
-    font-size: 0.78rem;
-    font-weight: 700;
-    color: var(--aqua);
-    margin: -6px 0 12px;
-    opacity: 0.9;
+  .hero-stage .hero-duck-item .duck-tag-name {
+    padding: 1px 7px 1px 6px;
+    font-size: 0.64rem;
+    border-bottom-width: 2.5px;
+    max-width: 78px;
   }
 
-  .landing-actions .btn-lg {
-    margin-top: 0;
-  }
-
-  .quick-join {
-    margin-top: 18px;
-    padding-top: 16px;
-    border-top: 1px dashed var(--border-strong);
-    text-align: center;
-  }
-
-  .quick-join-label {
-    display: block;
-    font-size: 0.82rem;
-    font-weight: 700;
-    color: var(--text-muted);
-    margin-bottom: 8px;
-  }
-
-  .quick-join-row {
-    display: flex;
-    gap: 8px;
-    align-items: stretch;
-  }
-
-  .quick-join-row .code-input {
-    flex: 1;
-    min-width: 0;
-    margin: 0;
-    padding: 10px 12px;
-    font-size: 1.15rem;
-    letter-spacing: 4px;
-    border-radius: var(--radius-md);
-  }
-
-  .quick-join-row .btn {
-    flex-shrink: 0;
-    padding: 10px 18px;
-    white-space: nowrap;
-  }
-
-  .quick-join .error-msg {
-    display: none;
-    margin-top: 10px;
-  }
-
-  .quick-join .error-msg.show {
-    display: block;
-    opacity: 1;
-    transform: translateY(0);
-  }
-
-  .mini-how {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
-    margin-top: 18px;
-  }
-
-  .mini-step {
-    padding: 10px 8px;
-    border-radius: var(--radius-md);
-    background: rgba(8, 21, 38, 0.65);
-    border: 1px solid var(--border-soft);
-    font-size: 0.76rem;
-    font-weight: 700;
-    color: var(--text-soft);
-    line-height: 1.25;
-  }
-
-  .mini-step-num {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 22px;
-    height: 22px;
-    margin-bottom: 4px;
-    border-radius: 50%;
-    background: rgba(255, 210, 63, 0.18);
-    border: 1px solid rgba(255, 210, 63, 0.5);
-    color: var(--gold);
-    font-family: var(--font-display);
-    font-size: 0.78rem;
-    font-weight: 800;
+  .hero-bank-wrap {
+    display: contents;
   }
 
   @media (max-width: 420px) {
-    .landing-card { padding: 22px 16px 20px; }
-    .duck-trio .hero-duck { width: 92px; height: 70px; }
-    .duck-trio .hero-duck-side { width: 48px; height: 37px; }
-    .quack-bubble { transform: translate(18px, 6px) scale(0.75); }
-    .quack-bubble.show { transform: translate(18px, 0) scale(1); }
-    .quick-join-row .code-input { font-size: 1rem; letter-spacing: 3px; }
-    .mini-how { gap: 6px; }
-    .mini-step { font-size: 0.72rem; padding: 8px 6px; }
+    .hero-duck-item.is-side .duck-tag {
+      display: none;
+    }
+
+    .hero-stage .quack-bubble {
+      top: 6px;
+      transform: translate(18px, 6px) scale(0.75);
+    }
+
+    .hero-stage .quack-bubble.show {
+      transform: translate(18px, 0) scale(0.92);
+    }
   }
 </style>
 </head>
@@ -223,24 +77,49 @@
 
 <main class="landing-main">
   <section class="card landing-card" aria-labelledby="appTitle">
-    <button type="button" id="heroStage" class="hero-stage" aria-label="Ketuk bebek untuk mendengar suara kwek dan mengganti kostum">
+    <button type="button" id="heroStage" class="hero-stage" aria-label="Ketuk bebek untuk mendengar bunyi kwek dan mengganti kostum">
+      <span id="heroBank" class="hero-bank-wrap" aria-hidden="true"></span>
+      <span class="river-water-fx" aria-hidden="true"></span>
+      <span class="river-leaf leaf-2" aria-hidden="true"></span>
+      <span class="river-leaf leaf-4" aria-hidden="true"></span>
       <span id="quackBubble" class="quack-bubble" aria-hidden="true">Kwek!</span>
+
       <span class="duck-trio">
-        <span id="heroDuckLeft" class="hero-duck-side" aria-hidden="true"></span>
-        <span id="heroDuckCenter" class="hero-duck" aria-hidden="true"></span>
-        <span id="heroDuckRight" class="hero-duck-side" aria-hidden="true"></span>
+        <span class="hero-duck-item is-side">
+          <span class="duck-tag" id="heroTagLeft" style="--tag-accent:#4cc9f0">
+            <span class="duck-tag-rank"><span>2</span></span>
+            <span class="duck-tag-name"><span id="heroNameLeft">Nugget</span></span>
+          </span>
+          <span id="heroDuckLeft" class="hero-duck-side" aria-hidden="true"></span>
+        </span>
+
+        <span class="hero-duck-item is-center">
+          <span class="duck-tag is-tinted" id="heroTagCenter" style="--tag-bg:#d97706;--tag-ink:#ffffff">
+            <span class="duck-tag-rank"><span>1</span></span>
+            <span class="duck-tag-name"><span id="heroNameCenter">Toffee</span></span>
+          </span>
+          <span id="heroDuckCenter" class="hero-duck" aria-hidden="true"></span>
+        </span>
+
+        <span class="hero-duck-item is-side">
+          <span class="duck-tag" id="heroTagRight" style="--tag-accent:#ff6b6b">
+            <span class="duck-tag-rank"><span>3</span></span>
+            <span class="duck-tag-name"><span id="heroNameRight">Maple</span></span>
+          </span>
+          <span id="heroDuckRight" class="hero-duck-side" aria-hidden="true"></span>
+        </span>
       </span>
     </button>
     <p class="hero-hint">Ketuk bebek di atas untuk bunyi &amp; ganti kostum!</p>
 
     <h1 id="appTitle">Live Quack Race</h1>
-    <p class="subtitle">Kuis balap bebek tim secara realtime. Jawab cepat, jaga streak, dan dorong bebekmu melewati garis finis!</p>
+    <p class="subtitle">Balap bebek tim realtime! Jawab kuis otomatis lanjut tanpa menunggu, sambil memantau bebekmu di sungai live.</p>
 
-    <div class="feature-pills" aria-label="Fitur utama game">
-      <span class="feature-pill">👥 Tim &amp; QR</span>
-      <span class="feature-pill">⚡ Skor Realtime</span>
-      <span class="feature-pill">🔥 Streak &amp; Fever 2×</span>
-      <span class="feature-pill">🎉 Reaksi Live</span>
+    <div class="feature-pills" aria-label="Fitur utama">
+      <span class="feature-pill">⚡ Auto-Lanjut Soal</span>
+      <span class="feature-pill">🌊 Arena Sungai Live</span>
+      <span class="feature-pill">🔥 Fever 2× &amp; Streak</span>
+      <span class="feature-pill">📱 Mini View di HP</span>
     </div>
 
     <div class="landing-actions">
@@ -274,22 +153,24 @@
       </div>
       <div class="mini-step">
         <span class="mini-step-num">2</span>
-        <div>Pemain scan QR atau ketik kode</div>
+        <div>Pemain scan QR &amp; pilih bebek</div>
       </div>
       <div class="mini-step">
         <span class="mini-step-num">3</span>
-        <div>Jawab tepat, bebek melaju!</div>
+        <div>Jawab &amp; otomatis melaju!</div>
       </div>
     </div>
 
-    <p class="landing-footer">Tanpa instal aplikasi • Nyaman untuk proyektor Host &amp; layar HP Player</p>
+    <p class="landing-footer">Tanpa instal aplikasi • Cocok untuk proyektor Host &amp; layar HP Player</p>
   </section>
 </main>
 
 <script type="module">
   import {
     duckSVG,
+    riverBackdropSVG,
     COLORS,
+    TEAM_PRESETS,
     isMuted,
     toggleMute,
     playSound,
@@ -298,10 +179,16 @@
   } from "./app.js";
 
   const brandDuck = document.getElementById("brandDuck");
+  const heroBank = document.getElementById("heroBank");
   const heroStage = document.getElementById("heroStage");
   const heroLeft = document.getElementById("heroDuckLeft");
   const heroCenter = document.getElementById("heroDuckCenter");
   const heroRight = document.getElementById("heroDuckRight");
+  const heroTagLeft = document.getElementById("heroTagLeft");
+  const heroTagRight = document.getElementById("heroTagRight");
+  const heroNameLeft = document.getElementById("heroNameLeft");
+  const heroNameCenter = document.getElementById("heroNameCenter");
+  const heroNameRight = document.getElementById("heroNameRight");
   const quackBubble = document.getElementById("quackBubble");
   const confettiCanvas = document.getElementById("confettiCanvas");
 
@@ -313,11 +200,16 @@
   const quickCodeInput = document.getElementById("quickCodeInput");
   const quickJoinError = document.getElementById("quickJoinError");
 
-  // Render bebek awal (selaras dengan aksesori SVG dari app.js)
+  // Render panggung sungai & bebek awal
   brandDuck.innerHTML = duckSVG(COLORS[0], 0);
+  heroBank.innerHTML = riverBackdropSVG("hero", true);
   heroLeft.innerHTML = duckSVG(COLORS[2], 1);
   heroCenter.innerHTML = duckSVG(COLORS[0], 0);
-  heroRight.innerHTML = duckSVG(COLORS[1], 7);
+  heroRight.innerHTML = duckSVG(COLORS[1], 2);
+
+  heroNameLeft.textContent = TEAM_PRESETS[0] || "Nugget";
+  heroNameCenter.textContent = TEAM_PRESETS[1] || "Toffee";
+  heroNameRight.textContent = TEAM_PRESETS[2] || "Maple";
 
   // Efek suara mute/unmute
   function updateMuteUI() {
@@ -330,14 +222,13 @@
 
   updateMuteUI();
   window.addEventListener("pageshow", updateMuteUI);
-
   btnMute.addEventListener("click", () => {
     toggleMute();
     updateMuteUI();
   });
 
   // Easter egg interaktif: ketuk panggung bebek
-  const bubbleTexts = ["Kwek!", "Quack!", "Gas!", "Wuzzz!", "Turbo!", "Siap!"];
+  const bubbleTexts = ["Kwek!", "Quack!", "Gas!", "Wuzzz!", "Turbo!", "Maju!"];
   let heroIdx = 0;
   let tapCount = 0;
   let bubbleTimer = null;
@@ -353,7 +244,10 @@
 
     heroCenter.innerHTML = duckSVG(COLORS[heroIdx], heroIdx);
     heroLeft.innerHTML = duckSVG(COLORS[leftIdx], (heroIdx + 1) % 8);
-    heroRight.innerHTML = duckSVG(COLORS[rightIdx], (heroIdx + 7) % 8);
+    heroRight.innerHTML = duckSVG(COLORS[rightIdx], (heroIdx + 2) % 8);
+
+    heroTagLeft.style.setProperty("--tag-accent", COLORS[leftIdx]);
+    heroTagRight.style.setProperty("--tag-accent", COLORS[rightIdx]);
 
     [heroLeft, heroCenter, heroRight].forEach(el => el.classList.add("duck-boost"));
     clearTimeout(boostTimer);
@@ -373,8 +267,12 @@
     }
   });
 
-  // Quick-join room langsung dari halaman beranda
+  // Quick-join kode room (termasuk pre-fill ?room= & sanitasi paste)
   let errorTimer = null;
+
+  function sanitizeCode(raw) {
+    return String(raw || "").replace(/[^a-zA-Z0-9]/g, "").toUpperCase().slice(0, 6);
+  }
 
   function showQuickError(msg) {
     quickJoinError.textContent = msg;
@@ -388,8 +286,21 @@
     quickJoinError.classList.remove("show");
   }
 
+  const urlRoom = sanitizeCode(new URLSearchParams(window.location.search).get("room"));
+  if (urlRoom) {
+    quickCodeInput.value = urlRoom;
+  }
+
+  quickCodeInput.addEventListener("paste", e => {
+    const pasted = e.clipboardData?.getData("text");
+    if (!pasted) return;
+    e.preventDefault();
+    quickCodeInput.value = sanitizeCode(pasted);
+    hideQuickError();
+  });
+
   quickCodeInput.addEventListener("input", () => {
-    const cleaned = quickCodeInput.value.replace(/[^a-zA-Z0-9]/g, "").toUpperCase().slice(0, 6);
+    const cleaned = sanitizeCode(quickCodeInput.value);
     if (quickCodeInput.value !== cleaned) {
       quickCodeInput.value = cleaned;
     }
@@ -398,9 +309,9 @@
 
   quickJoinForm.addEventListener("submit", e => {
     e.preventDefault();
-    const code = quickCodeInput.value.replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
+    const code = sanitizeCode(quickCodeInput.value);
     if (code.length !== 6) {
-      showQuickError("Kode room harus 6 karakter huruf/angka.");
+      showQuickError("Kode room harus 6 karakter huruf atau angka.");
       quickCodeInput.focus();
       return;
     }

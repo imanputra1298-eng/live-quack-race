@@ -11,210 +11,59 @@
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 <style>
-  /* Penyesuaian spesifik layar Player */
-  .player-card .error-msg {
-    display: none;
-    margin-top: 12px;
-  }
-
-  .player-card .error-msg.show {
-    display: block;
-    opacity: 1;
-    transform: translateY(0);
-  }
-
-  .player-card .btn-lg {
-    margin-top: 8px;
-  }
-
-  .back-link-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 10px;
-  }
-
-  .chosen-team-preview {
-    width: 88px;
-    height: 68px;
-    margin: 4px auto 8px;
-    filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.42));
-  }
-
-  .wait-team-duck {
-    width: 100%;
-    height: 100%;
-  }
-
-  .wait-meta-pills {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 8px;
-    margin: 12px 0;
-  }
-
-  .wait-pill {
-    padding: 5px 12px;
-    border-radius: 999px;
-    background: rgba(8, 21, 38, 0.72);
-    border: 1px solid var(--border-soft);
-    font-size: 0.84rem;
-    font-weight: 700;
-    color: var(--text-soft);
-  }
-
-  .team-select-item {
-    width: 100%;
-    text-align: left;
-    font: inherit;
-    color: inherit;
-  }
-
-  .q-status-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    margin-bottom: 8px;
-  }
-
-  .q-timer-num {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 3px 10px;
-    border-radius: 999px;
-    background: rgba(15, 23, 42, 0.78);
-    border: 1.5px solid var(--aqua);
-    font-family: var(--font-display);
-    font-size: 0.92rem;
-    font-weight: 800;
-    font-variant-numeric: tabular-nums;
-    color: #ffffff;
-  }
-
-  .q-timer-num.urgent {
-    background: var(--red);
-    border-color: #fecaca;
-    animation: timerShake 0.45s infinite;
+  .river-bank-slot {
+    display: contents;
   }
 
   .p-post-answer {
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    margin-top: 12px;
+    gap: 8px;
+    margin-top: 8px;
   }
 
-  .p-post-answer .answered-msg {
-    margin-top: 0;
-  }
-
+  .p-post-answer .answered-msg,
   .p-post-answer .result-feedback {
     margin-top: 0;
   }
 
-  .po-letter {
-    gap: 3px;
-    font-size: 0.9rem;
+  .p-post-answer .btn {
+    align-self: center;
   }
 
-  .po-shape {
-    font-size: 0.72rem;
-    opacity: 0.88;
-  }
-
-  .pl-track::after {
-    content: "";
-    position: absolute;
-    right: -6px;
-    top: -3px;
-    bottom: -3px;
-    width: 6px;
-    border-radius: 2px;
-    background: repeating-conic-gradient(#ffffff 0% 25%, #0f172a 0% 50%) 0 0 / 6px 6px;
-    opacity: 0.9;
-  }
-
-  .p-race-actions {
-    display: flex;
-    justify-content: center;
-    gap: 8px;
-    margin-top: 10px;
-  }
-
-  .personal-stats-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
-    margin: 14px 0 18px;
-  }
-
-  .pstat-box {
-    padding: 10px 8px;
-    border-radius: var(--radius-md);
-    background: rgba(8, 21, 38, 0.75);
-    border: 1px solid var(--border-soft);
-    text-align: center;
-  }
-
-  .pstat-val {
-    display: block;
-    font-family: var(--font-display);
-    font-size: 1.3rem;
-    font-weight: 800;
-    color: var(--gold);
-    font-variant-numeric: tabular-nums;
-  }
-
-  .pstat-label {
-    font-size: 0.74rem;
-    font-weight: 700;
-    color: var(--text-muted);
-  }
-
-  .standing-row.is-you {
-    background: rgba(255, 210, 63, 0.14);
-    border-color: rgba(255, 210, 63, 0.6);
-  }
-
-  .you-tag {
-    display: inline-block;
-    margin-left: 6px;
-    padding: 1px 7px;
+  .mode-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
     border-radius: 999px;
-    background: var(--gold);
-    color: #172030;
+    background: rgba(56, 189, 248, 0.16);
+    border: 1px solid rgba(56, 189, 248, 0.4);
+    color: #bae6fd;
     font-family: var(--font-display);
-    font-size: 0.68rem;
+    font-size: 0.7rem;
     font-weight: 800;
+    margin-left: 6px;
     vertical-align: middle;
   }
 
-  .reaction-hint {
-    text-align: center;
-    font-size: 0.76rem;
+  .p-done-summary {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 6px;
+    font-family: var(--font-body);
+    font-size: 0.82rem;
     font-weight: 700;
-    color: var(--text-muted);
-    margin-top: 8px;
+    opacity: 0.94;
   }
 
-  .conn-banner {
-    padding: 8px 14px;
-    text-align: center;
-    background: rgba(220, 38, 38, 0.92);
-    color: #ffffff;
-    font-size: 0.84rem;
-    font-weight: 800;
-    position: relative;
-    z-index: 45;
-  }
-
-  @media (max-width: 420px) {
-    .personal-stats-grid { gap: 6px; }
-    .pstat-val { font-size: 1.1rem; }
+  .p-done-pill {
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: rgba(7, 17, 31, 0.42);
+    border: 1px solid rgba(255, 255, 255, 0.2);
   }
 </style>
 </head>
@@ -227,7 +76,7 @@
 <!-- OVERLAY COUNTDOWN 3-2-1-QUACK -->
 <div id="countdownOverlay" class="countdown-overlay hidden" role="status" aria-live="assertive">
   <div id="countdownNum" class="countdown-num">3</div>
-  <div id="countdownSub" class="countdown-sub">Siap di garis start!</div>
+  <div id="countdownSub" class="countdown-sub">Bebek bersiap di garis start!</div>
 </div>
 
 <!-- TOP UTILITY BAR -->
@@ -278,7 +127,7 @@
 
     <div id="joinError" class="error-msg" role="alert" aria-live="polite"></div>
 
-    <div style="margin-top: 16px;">
+    <div style="margin-top: 14px;">
       <a href="index.html" class="btn btn-ghost btn-sm">← Kembali ke Beranda</a>
     </div>
   </div>
@@ -292,7 +141,7 @@
       <span class="room-pill" id="playerRoomCode">------</span>
     </div>
     <h1 id="teamTitle">Pilih Tim</h1>
-    <p class="subtitle">Pilih lintasan bebekmu sebelum balapan dimulai</p>
+    <p class="subtitle">Pilih bebek jagoanmu sebelum balapan dimulai</p>
     <div id="teamSelectList" class="team-select-list" role="list"></div>
     <div id="teamError" class="error-msg" role="alert" aria-live="polite"></div>
   </div>
@@ -303,7 +152,7 @@
   <div class="card player-card">
     <div class="back-link-row">
       <button type="button" id="btnBackToTeam" class="btn btn-secondary btn-sm">← Ganti Tim</button>
-      <span class="team-id-badge" id="selectedTeamChip" style="margin:0; padding:4px 12px; font-size:0.84rem;"></span>
+      <span class="team-id-badge" id="selectedTeamChip" style="margin:0; padding:4px 11px; font-size:0.82rem;"></span>
     </div>
     <div id="chosenTeamDuck" class="chosen-team-preview" aria-hidden="true"></div>
     <h1 id="nameTitle">Nama Kamu</h1>
@@ -314,7 +163,7 @@
         type="text"
         id="playerNameInput"
         class="name-input"
-        placeholder="Contoh: Budi, Sari, Tim A..."
+        placeholder="Contoh: Budi, Sari, Rafi..."
         maxlength="20"
         autocomplete="nickname"
         aria-label="Nama panggilan pemain"
@@ -330,12 +179,12 @@
 
 <!-- VIEW: WAITING -->
 <section id="p-view-waiting" class="view" aria-labelledby="waitTitle">
-  <div class="card player-card waiting-card">
+  <div class="card player-card">
     <div class="waiting-animation">
       <span id="waitTeamDuck" class="wait-team-duck" aria-hidden="true"></span>
     </div>
     <h1 id="waitTitle">Menunggu Host...</h1>
-    <p class="subtitle">Halo <strong id="waitPlayerName"></strong>! Kamu siap balapan di tim <strong id="waitTeamName"></strong>.</p>
+    <p class="subtitle">Halo <strong id="waitPlayerName"></strong>! Kamu siap balapan bersama tim <strong id="waitTeamName"></strong>.</p>
     <div class="team-id-badge" id="waitTeamId">ID: ----</div>
 
     <div class="wait-meta-pills">
@@ -344,16 +193,16 @@
     </div>
 
     <div class="reaction-bar" data-reaction-bar aria-label="Kirim reaksi emoji"></div>
-    <p class="reaction-hint">Kirim emoji sambil menunggu Host memulai game!</p>
+    <p class="reaction-hint" id="waitModeHint">Begitu dimulai, jawab soal otomatis lanjut ke soal berikutnya!</p>
 
-    <div style="margin-top: 16px;">
+    <div style="margin-top: 14px;">
       <button type="button" id="btnLeaveLobby" class="btn btn-ghost btn-sm">← Keluar Room</button>
     </div>
   </div>
 </section>
 
-<!-- VIEW: QUESTION -->
-<section id="p-view-question" class="view" aria-label="Layar pertanyaan">
+<!-- VIEW: QUESTION + MINI LIVE RIVER VIEW -->
+<section id="p-view-question" class="view" aria-label="Layar pertanyaan dan mini balapan">
   <div class="question-screen">
     <div class="player-hud">
       <span class="hud-team">
@@ -366,6 +215,23 @@
       </span>
     </div>
 
+    <!-- MINI LIVE RIVER VIEW -->
+    <div class="mini-river-wrap">
+      <div class="mini-river-bar">
+        <span class="mini-river-pill" id="miniRankPill">🏁 #1 • 0m</span>
+        <button type="button" class="mini-expand-btn" id="btnExpandRace">⛶ Perbesar</button>
+      </div>
+      <div class="river-arena is-mini" id="miniRiverArena" aria-label="Mini tampilan balapan bebek live">
+        <div id="miniRiverBank" class="river-bank-slot" aria-hidden="true"></div>
+        <div class="river-water-fx" aria-hidden="true"></div>
+        <span class="river-leaf leaf-1" aria-hidden="true"></span>
+        <span class="river-leaf leaf-2" aria-hidden="true"></span>
+        <div class="river-start-line" aria-hidden="true"></div>
+        <div class="river-finish-line" aria-hidden="true"><span class="river-finish-flag">🏁</span></div>
+        <div class="river-ducks-layer" id="miniRiverDucks"></div>
+      </div>
+    </div>
+
     <div class="q-timer-bar" aria-hidden="true">
       <div class="q-timer-fill" id="playerTimerBar"></div>
     </div>
@@ -373,7 +239,8 @@
     <div class="q-status-row">
       <div class="q-number">
         Soal <span id="pQNum">1</span>/<span id="pTotalQ">1</span>
-        <span id="qFeverBadge" class="fever-banner hidden" style="margin-left:6px; font-size:0.74rem; padding:2px 9px;">🔥 2× FEVER</span>
+        <span id="qModeChip" class="mode-chip">⚡ Auto</span>
+        <span id="qFeverBadge" class="fever-banner hidden" style="margin-left:6px; font-size:0.7rem; padding:2px 8px;">🔥 2× FEVER</span>
       </div>
       <div class="q-timer-num" id="pTimerNum" aria-live="off">⏱ 20s</div>
     </div>
@@ -383,11 +250,14 @@
 
     <div class="p-post-answer">
       <div id="pAnsweredMsg" class="answered-msg hidden" role="status" aria-live="polite">
-        ✅ Jawaban terkirim! Menunggu hasil...
+        ✅ Jawaban terkirim!
       </div>
       <div id="pResultFeedback" class="result-feedback hidden" role="status" aria-live="polite"></div>
-      <button type="button" id="btnPeekRace" class="btn btn-primary btn-sm hidden" style="align-self:center;">
-        🏇 Intip Posisi Balapan
+      <button type="button" id="btnNextManual" class="btn btn-primary btn-sm hidden">
+        ⏭ Soal Berikutnya
+      </button>
+      <button type="button" id="btnPeekRace" class="btn btn-secondary btn-sm hidden">
+        🌊 Lihat Balapan Penuh
       </button>
     </div>
 
@@ -395,8 +265,8 @@
   </div>
 </section>
 
-<!-- VIEW: RACE -->
-<section id="p-view-race" class="view" aria-label="Posisi balapan langsung">
+<!-- VIEW: FULL LIVE RIVER RACE -->
+<section id="p-view-race" class="view" aria-label="Posisi balapan sungai langsung">
   <div class="race-screen">
     <div class="player-hud">
       <span class="hud-team">
@@ -409,18 +279,37 @@
       </span>
     </div>
 
-    <div class="race-header">
-      <span>Soal <span id="pRaceQNum">1</span>/<span id="pRaceTotalQ">1</span></span>
-      <span class="race-status" id="pRaceStatus">🏁 Balapan Berlangsung</span>
+    <div id="playerFinishedBanner" class="player-finished-banner hidden" role="status" aria-live="polite">
+      <div>🏁 Semua soal selesai! Memantau balapan sampai Host mengakhiri game...</div>
+      <div class="p-done-summary" id="pDoneSummary"></div>
     </div>
 
-    <div class="p-lanes" id="pLanes"></div>
+    <div class="race-header">
+      <span>Soal <span id="pRaceQNum">1</span>/<span id="pRaceTotalQ">1</span></span>
+      <span class="race-status" id="pRaceStatus">🌊 Balapan Berlangsung</span>
+    </div>
+
+    <div class="river-arena is-player-full" id="fullRiverArena">
+      <div id="fullRiverBank" class="river-bank-slot" aria-hidden="true"></div>
+      <div class="river-water-fx" aria-hidden="true"></div>
+      <span class="river-leaf leaf-1" aria-hidden="true"></span>
+      <span class="river-leaf leaf-2" aria-hidden="true"></span>
+      <span class="river-leaf leaf-3" aria-hidden="true"></span>
+      <span class="river-leaf leaf-4" aria-hidden="true"></span>
+      <div class="river-start-line" aria-hidden="true"></div>
+      <div class="river-finish-line" aria-hidden="true">
+        <span class="river-finish-flag">🏁</span>
+        <span class="river-finish-label">FINIS</span>
+      </div>
+      <div class="river-ducks-layer" id="fullRiverDucks"></div>
+    </div>
+
     <div class="your-team-badge" id="yourTeamBadge"></div>
 
     <div class="reaction-bar" data-reaction-bar aria-label="Kirim reaksi emoji"></div>
 
     <div class="p-race-actions">
-      <button type="button" id="btnBackToQuestion" class="btn btn-secondary btn-sm hidden">
+      <button type="button" id="btnBackToQuestion" class="btn btn-gold btn-sm hidden">
         ← Kembali ke Soal
       </button>
     </div>
@@ -444,22 +333,37 @@
 <script type="module">
   import {
     init, uid, db, ref, set, get, onValue, push,
-    onConnectionChange, now, esc, safeColor, rank,
-    duckSVG, getTeamShortId, COLORS,
+    onConnectionChange, now, esc, safeColor, isLightColor, rank,
+    duckSVG, riverBackdropSVG, getDuckDepthStyle, getTrackPercent, computeTagAlign,
+    getTeamShortId, COLORS, MODES, AUTO_ADVANCE_DELAY_MS,
     OPTION_LETTERS, OPTION_SHAPES, REACTIONS, FINISH_PER_Q, DURATION,
     isMuted, toggleMute, playSound, unlockAudio, launchConfetti
   } from "./app.js";
 
   const SESSION_KEY = "lqr_player_session";
+  const QSTART_PREFIX = "lqr_qstart_";
+  const RESULT_FALLBACK_MS = 1800;
 
   // ===== STATE =====
   const pState = {
     roomCode: "",
     selectedTeam: null,     // { id, name, color, variant }
     playerName: "",
+    mode: MODES.SELF_PACED, // 'self-paced' | 'classic'
+    useCSVTimer: true,
+    defaultTimer: DURATION,
+    enableFever: true,
+    autoAdvanceDelayMs: AUTO_ADVANCE_DELAY_MS,
     maxPerTeam: 5,
     totalQ: 1,
+    questionsCache: [],
+    questionsLoaded: false,
+    questionsLoadingPromise: null,
+    selfPacedBooted: false,
+    allQuestionsDone: false,
     currentQ: -1,
+    currentQStartedAt: 0,
+    currentQDuration: DURATION,
     phase: "lobby",         // 'lobby' | 'countdown' | 'question' | 'reveal' | 'race' | 'finished'
     status: "lobby",
     isFever: false,
@@ -470,8 +374,12 @@
     selectedChoice: null,
     revealedAnswer: -1,
     revealHandledForQ: -1,
+    waitingResultForQ: -1,
+    handledResultKeys: new Set(),
+    advancedForQ: new Set(),
     viewingRaceManually: false,
     resultsShown: false,
+    finishCelebrated: false,
     teams: {},
     players: {},
     streaks: {},
@@ -490,7 +398,12 @@
   let roomUnsubs = [];
   let timerInterval = null;
   let countdownInterval = null;
+  let autoAdvanceTimer = null;
+  let resultFallbackTimer = null;
   let lastRenderedCountdown = null;
+
+  // Tracking jarak per arena untuk animasi boost & popup +Xm!
+  const riverTrackers = new WeakMap();
 
   // ===== DOM REFS =====
   const $ = id => document.getElementById(id);
@@ -536,21 +449,29 @@
   const waitTeamId = $("waitTeamId");
   const waitTeamCount = $("waitTeamCount");
   const waitTotalCount = $("waitTotalCount");
+  const waitModeHint = $("waitModeHint");
   const btnLeaveLobby = $("btnLeaveLobby");
 
   const qHudDot = $("qHudDot");
   const qHudTeam = $("qHudTeam");
   const qHudStreak = $("qHudStreak");
   const qHudScore = $("qHudScore");
+  const miniRankPill = $("miniRankPill");
+  const btnExpandRace = $("btnExpandRace");
+  const miniRiverArena = $("miniRiverArena");
+  const miniRiverBank = $("miniRiverBank");
+  const miniRiverDucks = $("miniRiverDucks");
   const playerTimerBar = $("playerTimerBar");
   const pQNum = $("pQNum");
   const pTotalQ = $("pTotalQ");
+  const qModeChip = $("qModeChip");
   const qFeverBadge = $("qFeverBadge");
   const pTimerNum = $("pTimerNum");
   const pQuestionText = $("pQuestionText");
   const pOptions = $("pOptions");
   const pAnsweredMsg = $("pAnsweredMsg");
   const pResultFeedback = $("pResultFeedback");
+  const btnNextManual = $("btnNextManual");
   const btnPeekRace = $("btnPeekRace");
   const qReactionBar = $("qReactionBar");
 
@@ -558,10 +479,14 @@
   const rHudTeam = $("rHudTeam");
   const rHudStreak = $("rHudStreak");
   const rHudScore = $("rHudScore");
+  const playerFinishedBanner = $("playerFinishedBanner");
+  const pDoneSummary = $("pDoneSummary");
   const pRaceQNum = $("pRaceQNum");
   const pRaceTotalQ = $("pRaceTotalQ");
   const pRaceStatus = $("pRaceStatus");
-  const pLanes = $("pLanes");
+  const fullRiverArena = $("fullRiverArena");
+  const fullRiverBank = $("fullRiverBank");
+  const fullRiverDucks = $("fullRiverDucks");
   const yourTeamBadge = $("yourTeamBadge");
   const btnBackToQuestion = $("btnBackToQuestion");
 
@@ -573,6 +498,8 @@
   // ===== INITIAL STATIC UI =====
   brandDuck.innerHTML = duckSVG(COLORS[0], 0);
   joinDuck.innerHTML = duckSVG(COLORS[0], 1);
+  miniRiverBank.innerHTML = riverBackdropSVG("pmini", true);
+  fullRiverBank.innerHTML = riverBackdropSVG("pfull", false);
   renderReactionBars();
   updateMuteUI();
   window.addEventListener("pageshow", updateMuteUI);
@@ -583,6 +510,10 @@
   });
 
   // ===== HELPER UTILITIES =====
+  function sanitizeCode(raw) {
+    return String(raw || "").replace(/[^a-zA-Z0-9]/g, "").toUpperCase().slice(0, 6);
+  }
+
   function updateMuteUI() {
     const muted = isMuted();
     muteIcon.textContent = muted ? "🔇" : "🔊";
@@ -610,6 +541,10 @@
 
   function getMemberCount(playersObj, teamId) {
     return Object.values(playersObj || {}).filter(p => p && p.teamId === teamId).length;
+  }
+
+  function isSelfPaced() {
+    return pState.mode !== MODES.CLASSIC;
   }
 
   function switchPView(viewId) {
@@ -689,9 +624,7 @@
           color: pState.selectedTeam?.color || COLORS[0],
           at: now()
         });
-      } catch (_) {
-        // Aman bila database.rules.json belum menambahkan izin tulis pada node reactions
-      }
+      } catch (_) {}
     }
   });
 
@@ -714,7 +647,33 @@
     }
   }
 
+  function clearQStartCache(roomCode) {
+    try {
+      const prefix = `${QSTART_PREFIX}${roomCode || ""}_`;
+      const keys = [];
+      for (let i = 0; i < sessionStorage.length; i++) {
+        const k = sessionStorage.key(i);
+        if (k && k.startsWith(prefix)) keys.push(k);
+      }
+      keys.forEach(k => sessionStorage.removeItem(k));
+    } catch (_) {}
+  }
+
+  function getOrCreateQStart(qIdx) {
+    const key = `${QSTART_PREFIX}${pState.roomCode}_${qIdx}`;
+    try {
+      const saved = Number(sessionStorage.getItem(key));
+      if (Number.isFinite(saved) && saved > 0) return saved;
+      const t = now();
+      sessionStorage.setItem(key, String(t));
+      return t;
+    } catch (_) {
+      return now();
+    }
+  }
+
   function clearSession() {
+    clearQStartCache(pState.roomCode);
     try { sessionStorage.removeItem(SESSION_KEY); } catch (_) {}
   }
 
@@ -728,6 +687,13 @@
   function stopQuestionTimer() {
     clearInterval(timerInterval);
     timerInterval = null;
+  }
+
+  function stopAdvanceTimers() {
+    clearTimeout(autoAdvanceTimer);
+    autoAdvanceTimer = null;
+    clearTimeout(resultFallbackTimer);
+    resultFallbackTimer = null;
   }
 
   function stopCountdown() {
@@ -772,18 +738,174 @@
         hud.streak.classList.add("hidden");
       }
     });
+
+    if (pState.allQuestionsDone) {
+      const correct = Number(me.correct) || 0;
+      const answered = Number(me.answered) || pState.totalQ;
+      const acc = answered > 0 ? Math.round((correct / answered) * 100) : 0;
+      pDoneSummary.innerHTML = `
+        <span class="p-done-pill">⭐ ${Math.round(myScore)} pt</span>
+        <span class="p-done-pill">✓ ${correct}/${pState.totalQ} benar</span>
+        <span class="p-done-pill">🎯 ${acc}%</span>
+      `;
+    }
+  }
+
+  // ===== SCENIC RIVER RENDERER (REUSE DOM FOR SMOOTH SWIM TRANSITIONS) =====
+  function syncRiverDucks(containerEl, arenaEl, { compact = false } = {}) {
+    if (!containerEl || !arenaEl) return;
+
+    let tracker = riverTrackers.get(containerEl);
+    if (!tracker) {
+      tracker = { prevDist: new Map(), initialized: false, boostTimers: new Map() };
+      riverTrackers.set(containerEl, tracker);
+    }
+
+    const validEntries = Object.entries(pState.teams || {})
+      .filter(([, t]) => t && typeof t === "object");
+
+    if (validEntries.length === 0) {
+      containerEl.innerHTML = "";
+      return;
+    }
+
+    // Urutan kedalaman stabil per teamId agar bebek tidak meloncat naik-turun saat salip
+    const stableIds = validEntries.map(([id]) => id).sort();
+    const sortedByRank = rank(pState.teams);
+    const rankMap = Object.fromEntries(sortedByRank.map(([id], idx) => [id, idx + 1]));
+    const maxDist = Math.max(FINISH_PER_Q, pState.totalQ * FINISH_PER_Q);
+    const leaderId = sortedByRank[0]?.[0] || null;
+    const myTeamId = pState.selectedTeam?.id || null;
+
+    // Bersihkan elemen tim yang sudah tidak ada
+    const validIdSet = new Set(stableIds);
+    Array.from(containerEl.querySelectorAll(".river-duck")).forEach(el => {
+      if (!validIdSet.has(el.dataset.teamId)) {
+        el.remove();
+      }
+    });
+
+    arenaEl.classList.toggle("is-fever", pState.isFever && pState.status === "active");
+
+    stableIds.forEach((teamId, depthIdx) => {
+      const team = pState.teams[teamId];
+      const dist = Number(team.distance) || 0;
+      const pct = getTrackPercent(dist, maxDist);
+      const pos = rankMap[teamId] || depthIdx + 1;
+      const color = safeColor(team.color, COLORS[depthIdx % COLORS.length]);
+      const variant = getTeamVariant(team, depthIdx);
+      const isYou = teamId === myTeamId;
+      const isLeader = teamId === leaderId && dist > 0;
+      const isTinted = isYou || isLeader;
+      const depth = getDuckDepthStyle(depthIdx, stableIds.length, compact);
+      const alignClass = computeTagAlign(pct);
+
+      let el = containerEl.querySelector(`.river-duck[data-team-id="${CSS.escape(teamId)}"]`);
+      if (!el) {
+        el = document.createElement("div");
+        el.className = "river-duck";
+        el.dataset.teamId = teamId;
+        el.dataset.variant = String(variant);
+        el.dataset.color = color;
+        el.innerHTML = `
+          <div class="duck-tag" data-role="tag">
+            <span class="duck-tag-rank"><span data-role="rank">${pos}</span></span>
+            <span class="duck-tag-name">
+              <span data-role="name">${esc(team.name || "Tim")}</span>
+              <span class="duck-tag-dist" data-role="dist">${Math.round(dist)}m</span>
+            </span>
+          </div>
+          <div class="duck-wake" aria-hidden="true"></div>
+          <div class="duck-graphic" data-role="svg">${duckSVG(color, variant)}</div>
+        `;
+        containerEl.appendChild(el);
+      } else if (el.dataset.color !== color || el.dataset.variant !== String(variant)) {
+        el.dataset.color = color;
+        el.dataset.variant = String(variant);
+        const svgWrap = el.querySelector('[data-role="svg"]');
+        if (svgWrap) svgWrap.innerHTML = duckSVG(color, variant);
+      }
+
+      el.style.left = `${pct}%`;
+      el.style.top = `${depth.topPct}%`;
+      el.style.setProperty("--duck-scale", depth.scale.toFixed(2));
+      el.style.zIndex = String(depth.zBase + (isYou ? 8 : 0) + (isLeader ? 4 : 0));
+      el.classList.toggle("is-you", isYou);
+      el.classList.toggle("is-leader", isLeader);
+
+      const tagEl = el.querySelector('[data-role="tag"]');
+      if (tagEl) {
+        tagEl.className = `duck-tag ${alignClass} ${isTinted ? "is-tinted" : ""} ${isYou ? "is-you" : ""}`.trim();
+        if (isTinted) {
+          tagEl.style.setProperty("--tag-bg", color);
+          tagEl.style.setProperty("--tag-ink", isLightColor(color) ? "#0f172a" : "#ffffff");
+        } else {
+          tagEl.style.setProperty("--tag-accent", color);
+        }
+      }
+
+      const rankEl = el.querySelector('[data-role="rank"]');
+      const nameEl = el.querySelector('[data-role="name"]');
+      const distEl = el.querySelector('[data-role="dist"]');
+      if (rankEl) rankEl.textContent = String(pos);
+      if (nameEl) nameEl.textContent = team.name || "Tim";
+      if (distEl) distEl.textContent = `${Math.round(dist)}m`;
+
+      // Animasi boost & popup +Xm saat jarak tim bertambah
+      const prev = tracker.prevDist.get(teamId);
+      if (tracker.initialized && prev !== undefined && dist > prev + 0.4) {
+        const delta = Math.round(dist - prev);
+        el.classList.add("is-boosting");
+        clearTimeout(tracker.boostTimers.get(teamId));
+        tracker.boostTimers.set(teamId, setTimeout(() => el.classList.remove("is-boosting"), 1150));
+
+        if (!compact || isYou) {
+          const pop = document.createElement("span");
+          pop.className = "duck-pop";
+          pop.textContent = `+${delta}m!`;
+          el.appendChild(pop);
+          setTimeout(() => pop.remove(), 1400);
+        }
+      }
+      tracker.prevDist.set(teamId, dist);
+    });
+
+    tracker.initialized = true;
+
+    // Update badge ringkas di atas mini river & bawah full river
+    const myRankIdx = myTeamId ? sortedByRank.findIndex(([id]) => id === myTeamId) : -1;
+    const myDist = myRankIdx >= 0 ? Math.round(Number(sortedByRank[myRankIdx][1].distance) || 0) : 0;
+    const myPosLabel = myRankIdx >= 0 ? `#${myRankIdx + 1}` : "#-";
+
+    miniRankPill.textContent = `🏁 ${myPosLabel} • ${myDist}m / ${maxDist}m`;
+    if (pState.selectedTeam) {
+      yourTeamBadge.textContent = `Tim ${pState.selectedTeam.name} • Posisi ${myPosLabel} • ${myDist}m / ${maxDist}m`;
+    }
+  }
+
+  function refreshAllRivers() {
+    syncRiverDucks(miniRiverDucks, miniRiverArena, { compact: true });
+    syncRiverDucks(fullRiverDucks, fullRiverArena, { compact: false });
   }
 
   function resetRoomState({ keepCodeInput = false } = {}) {
     stopQuestionTimer();
+    stopAdvanceTimers();
     stopCountdown();
     unsubList(teamSelectUnsubs);
     unsubList(roomUnsubs);
+    clearQStartCache(pState.roomCode);
     document.body.classList.remove("fever-mode");
 
     pState.roomCode = "";
     pState.selectedTeam = null;
     pState.playerName = "";
+    pState.mode = MODES.SELF_PACED;
+    pState.questionsCache = [];
+    pState.questionsLoaded = false;
+    pState.questionsLoadingPromise = null;
+    pState.selfPacedBooted = false;
+    pState.allQuestionsDone = false;
     pState.currentQ = -1;
     pState.phase = "lobby";
     pState.status = "lobby";
@@ -795,8 +917,12 @@
     pState.selectedChoice = null;
     pState.revealedAnswer = -1;
     pState.revealHandledForQ = -1;
+    pState.waitingResultForQ = -1;
+    pState.handledResultKeys.clear();
+    pState.advancedForQ.clear();
     pState.viewingRaceManually = false;
     pState.resultsShown = false;
+    pState.finishCelebrated = false;
     pState.teams = {};
     pState.players = {};
     pState.streaks = {};
@@ -805,6 +931,12 @@
     pState.lastUrgentSec = -1;
     pState.roomMissingNotified = false;
     pState.qLoadToken++;
+
+    riverTrackers.delete(miniRiverDucks);
+    riverTrackers.delete(fullRiverDucks);
+    miniRiverDucks.innerHTML = "";
+    fullRiverDucks.innerHTML = "";
+    playerFinishedBanner.classList.add("hidden");
 
     updateRoomPill("");
     if (!keepCodeInput) roomCodeInput.value = "";
@@ -829,7 +961,7 @@
       });
 
       const params = new URLSearchParams(window.location.search);
-      const urlRoom = (params.get("room") || "").replace(/[^a-zA-Z0-9]/g, "").toUpperCase().slice(0, 6);
+      const urlRoom = sanitizeCode(params.get("room"));
       const saved = loadSession();
 
       if (urlRoom) {
@@ -851,6 +983,25 @@
       btnJoinRoom.textContent = "Coba Hubungkan Ulang";
       showInlineError(joinError, e?.message || "Gagal terhubung ke server game.");
     }
+  }
+
+  function applyMetaConfig(meta) {
+    if (!meta) return;
+    pState.mode = meta.mode === MODES.CLASSIC ? MODES.CLASSIC : MODES.SELF_PACED;
+    pState.maxPerTeam = Number(meta.maxPerTeam) || pState.maxPerTeam || 5;
+    pState.totalQ = Number(meta.totalQuestions) || pState.totalQ || 1;
+    pState.defaultTimer = Math.max(5, Math.min(300, Number(meta.defaultTimer) || DURATION));
+    pState.useCSVTimer = meta.useCSVTimer !== false;
+    pState.enableFever = meta.enableFever !== false && (meta.enableFever === true || pState.enableFever);
+    const delayVal = Number(meta.autoAdvanceDelayMs);
+    pState.autoAdvanceDelayMs = Number.isFinite(delayVal)
+      ? Math.max(0, Math.min(10000, delayVal))
+      : AUTO_ADVANCE_DELAY_MS;
+
+    qModeChip.textContent = isSelfPaced() ? "⚡ Auto" : "🎙 Host";
+    waitModeHint.textContent = isSelfPaced()
+      ? "Jawab soal langsung otomatis lanjut ke soal berikutnya — pantau bebekmu di mini sungai!"
+      : "Mode klasik: Host akan membuka jawaban & memandu perpindahan soal.";
   }
 
   async function tryRestoreSession(saved) {
@@ -881,16 +1032,16 @@
         color: safeColor(teamData.color || saved.team.color),
         variant: getTeamVariant(teamData, saved.team.variant || 0)
       };
-      pState.maxPerTeam = Number(meta.maxPerTeam) || 5;
-      pState.totalQ = Number(meta.totalQuestions) || 1;
       pState.teams = snap.child("teams").val() || {};
       pState.players = snap.child("players").val() || {};
       pState.streaks = snap.child("streaks").val() || {};
+      applyMetaConfig(meta);
 
       roomCodeInput.value = pState.roomCode;
       updateRoomPill(pState.roomCode);
       prepareWaitingUI();
       updateHud();
+      refreshAllRivers();
       attachRoomListeners();
       showToast("Kembali tersambung ke room!");
     } catch (_) {
@@ -899,8 +1050,16 @@
   }
 
   // ===== STEP 1: JOIN ROOM =====
+  roomCodeInput.addEventListener("paste", e => {
+    const pasted = e.clipboardData?.getData("text");
+    if (!pasted) return;
+    e.preventDefault();
+    roomCodeInput.value = sanitizeCode(pasted);
+    hideInlineError(joinError);
+  });
+
   roomCodeInput.addEventListener("input", () => {
-    const cleaned = roomCodeInput.value.replace(/[^a-zA-Z0-9]/g, "").toUpperCase().slice(0, 6);
+    const cleaned = sanitizeCode(roomCodeInput.value);
     if (roomCodeInput.value !== cleaned) roomCodeInput.value = cleaned;
     hideInlineError(joinError);
   });
@@ -915,8 +1074,7 @@
       await boot();
       return;
     }
-    const code = roomCodeInput.value.replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
-    await attemptJoinRoom(code);
+    await attemptJoinRoom(sanitizeCode(roomCodeInput.value));
   });
 
   async function attemptJoinRoom(code) {
@@ -946,7 +1104,7 @@
         return;
       }
 
-      // Bila tab ini sudah terdaftar di room tersebut, langsung pulihkan sesi
+      // Bila tab ini sudah terdaftar di room tersebut, pulihkan sesi langsung
       if (players[uid] && teams[players[uid].teamId]) {
         const ep = players[uid];
         const t = teams[ep.teamId];
@@ -958,15 +1116,15 @@
           color: safeColor(t.color),
           variant: getTeamVariant(t, 0)
         };
-        pState.maxPerTeam = Number(meta.maxPerTeam) || 5;
-        pState.totalQ = Number(meta.totalQuestions) || 1;
         pState.teams = teams;
         pState.players = players;
         pState.streaks = snap.child("streaks").val() || {};
+        applyMetaConfig(meta);
         saveSession();
         updateRoomPill(code);
         prepareWaitingUI();
         updateHud();
+        refreshAllRivers();
         attachRoomListeners();
         return;
       }
@@ -977,10 +1135,9 @@
       }
 
       pState.roomCode = code;
-      pState.maxPerTeam = Number(meta.maxPerTeam) || 5;
-      pState.totalQ = Number(meta.totalQuestions) || 1;
       pState.teams = teams;
       pState.players = players;
+      applyMetaConfig(meta);
 
       playerRoomCode.textContent = `ROOM ${code}`;
       updateRoomPill(code);
@@ -996,7 +1153,7 @@
     }
   }
 
-  // ===== STEP 2: TEAM SELECT (LIVE COUNTS) =====
+  // ===== STEP 2: TEAM SELECT =====
   function startTeamSelectListeners() {
     unsubList(teamSelectUnsubs);
     const code = pState.roomCode;
@@ -1117,7 +1274,6 @@
       const code = pState.roomCode;
       const teamId = pState.selectedTeam.id;
 
-      // Re-validasi kuota & status room agar tidak ada race condition
       const [metaSnap, playersSnap, teamSnap] = await Promise.all([
         get(ref(db, `rooms/${code}/meta`)),
         get(ref(db, `rooms/${code}/players`)),
@@ -1138,10 +1294,10 @@
         return;
       }
 
-      const maxP = Number(meta.maxPerTeam) || pState.maxPerTeam || 5;
+      applyMetaConfig(meta);
       const existingInTeam = players[uid]?.teamId === teamId;
       const currentCount = getMemberCount(players, teamId);
-      if (!existingInTeam && currentCount >= maxP) {
+      if (!existingInTeam && currentCount >= pState.maxPerTeam) {
         showInlineError(nameError, "Tim ini baru saja penuh! Silakan pilih tim lain.");
         renderTeamSelection();
         setTimeout(() => switchPView("p-view-team"), 900);
@@ -1149,10 +1305,8 @@
       }
 
       pState.playerName = cleanedName;
-      pState.maxPerTeam = maxP;
-      pState.totalQ = Number(meta.totalQuestions) || pState.totalQ;
 
-      // Tulis player record & tambahkan anggota secara atomic (tidak menimpa member lain!)
+      // Simpan data pemain lalu daftarkan secara atomik di members/$uid
       await set(ref(db, `rooms/${code}/players/${uid}`), {
         name: cleanedName,
         teamId,
@@ -1167,6 +1321,7 @@
 
       prepareWaitingUI();
       updateHud();
+      refreshAllRivers();
       switchPView("p-view-waiting");
       attachRoomListeners();
     } catch (err) {
@@ -1201,7 +1356,7 @@
     resetRoomState({ keepCodeInput: true });
   });
 
-  // ===== REALTIME ROOM LISTENERS (SATU LISTENER META TERPUSAT) =====
+  // ===== REALTIME ROOM LISTENERS =====
   function attachRoomListeners() {
     unsubList(roomUnsubs);
     const code = pState.roomCode;
@@ -1218,8 +1373,8 @@
         pState.selectedTeam.color = safeColor(myTeamData.color, pState.selectedTeam.color);
         pState.selectedTeam.variant = getTeamVariant(myTeamData, pState.selectedTeam.variant);
       }
-      if (pState.activeView === "p-view-race") {
-        renderPlayerRace();
+      if (pState.status === "active") {
+        refreshAllRivers();
       }
     }));
 
@@ -1227,17 +1382,18 @@
       pState.players = snap.val() || {};
       updateWaitingCounts();
       updateHud();
-      if (pState.phase === "reveal" && pState.revealHandledForQ === pState.currentQ) {
-        refreshRevealPointsText();
+
+      const me = pState.players?.[uid];
+      if (isSelfPaced()) {
+        handleSelfPacedResultUpdate(me);
+      } else if (pState.phase === "reveal" && pState.revealHandledForQ === pState.currentQ) {
+        refreshClassicRevealPointsText();
       }
     }));
 
     roomUnsubs.push(onValue(ref(db, `rooms/${code}/streaks`), snap => {
       pState.streaks = snap.val() || {};
       updateHud();
-      if (pState.activeView === "p-view-race") {
-        renderPlayerRace();
-      }
     }));
   }
 
@@ -1252,19 +1408,18 @@
       return;
     }
 
-    const prevFever = pState.isFever;
-    pState.totalQ = Number(meta.totalQuestions) || pState.totalQ || 1;
-    pState.isFever = Boolean(meta.isFever);
+    const prevStatus = pState.status;
+    applyMetaConfig(meta);
     pState.status = meta.status || "lobby";
-    document.body.classList.toggle("fever-mode", pState.isFever && meta.status === "active");
 
     pTotalQ.textContent = pState.totalQ;
     pRaceTotalQ.textContent = pState.totalQ;
-    qFeverBadge.classList.toggle("hidden", !pState.isFever);
 
     if (pState.status === "lobby") {
       stopQuestionTimer();
+      stopAdvanceTimers();
       stopCountdown();
+      document.body.classList.remove("fever-mode");
       pState.phase = "lobby";
       if (pState.activeView !== "p-view-waiting") {
         prepareWaitingUI();
@@ -1275,7 +1430,10 @@
 
     if (pState.status === "countdown") {
       stopQuestionTimer();
+      stopAdvanceTimers();
       pState.phase = "countdown";
+      // Prefetch daftar soal sejak countdown agar mulai nol jeda
+      ensureQuestionsLoaded();
       if (pState.activeView !== "p-view-waiting") {
         prepareWaitingUI();
         switchPView("p-view-waiting");
@@ -1286,6 +1444,7 @@
 
     if (pState.status === "finished") {
       stopQuestionTimer();
+      stopAdvanceTimers();
       stopCountdown();
       document.body.classList.remove("fever-mode");
       pState.phase = "finished";
@@ -1298,13 +1457,449 @@
 
     // Status === 'active'
     stopCountdown();
+
+    if (isSelfPaced()) {
+      if (!pState.selfPacedBooted || prevStatus !== "active") {
+        pState.selfPacedBooted = true;
+        startSelfPacedFlow();
+      }
+      return;
+    }
+
+    // Fallback: MODE CLASSIC (Host-paced)
+    handleClassicMetaUpdate(meta);
+  }
+
+  function startCountdownOverlay(startedAt) {
+    const key = String(startedAt);
+    if (pState.countdownKey === key && countdownInterval) return;
+    stopCountdown();
+    pState.countdownKey = key;
+    countdownOverlay.classList.remove("hidden");
+
+    const tick = () => {
+      const elapsedSec = (now() - startedAt) / 1000;
+      const remain = Math.ceil(3 - elapsedSec);
+      const displayVal = remain > 0 ? String(remain) : "QUACK!";
+
+      if (lastRenderedCountdown !== displayVal) {
+        lastRenderedCountdown = displayVal;
+        countdownNum.textContent = displayVal;
+        countdownSub.textContent = remain > 0 ? "Bebek bersiap di garis start..." : "Meluncur!";
+        countdownNum.style.animation = "none";
+        void countdownNum.offsetWidth;
+        countdownNum.style.animation = "";
+
+        if (remain > 0) playSound("countdown");
+        else {
+          playSound("go");
+          vibrate([40, 40, 80]);
+        }
+      }
+    };
+
+    tick();
+    countdownInterval = setInterval(tick, 100);
+  }
+
+  async function ensureQuestionsLoaded() {
+    if (pState.questionsLoaded && pState.questionsCache.length > 0) {
+      return pState.questionsCache;
+    }
+    if (pState.questionsLoadingPromise) return pState.questionsLoadingPromise;
+
+    pState.questionsLoadingPromise = (async () => {
+      try {
+        const snap = await get(ref(db, `rooms/${pState.roomCode}/questions`));
+        const raw = snap.val();
+        const arr = Array.isArray(raw) ? raw : Object.values(raw || {});
+        pState.questionsCache = arr.filter(Boolean);
+        pState.totalQ = pState.questionsCache.length || pState.totalQ;
+        pState.questionsLoaded = pState.questionsCache.length > 0;
+        pTotalQ.textContent = pState.totalQ;
+        pRaceTotalQ.textContent = pState.totalQ;
+        return pState.questionsCache;
+      } catch (_) {
+        return [];
+      } finally {
+        pState.questionsLoadingPromise = null;
+      }
+    })();
+
+    return pState.questionsLoadingPromise;
+  }
+
+  // ===== MODE 1: SELF-PACED AUTO-ADVANCE =====
+  async function startSelfPacedFlow() {
+    const questions = await ensureQuestionsLoaded();
+    if (pState.status !== "active") return;
+    if (questions.length === 0) {
+      pQuestionText.textContent = "Soal belum tersedia. Cek koneksi internet.";
+      switchPView("p-view-question");
+      return;
+    }
+
+    // Cek soal pertama yang belum dijawab agar refresh tidak mengulang soal lama
+    const checks = await Promise.all(
+      questions.map((_, i) => get(ref(db, `rooms/${pState.roomCode}/answers/${i}/${uid}`)).catch(() => null))
+    );
+    if (pState.status !== "active") return;
+
+    const firstUnanswered = checks.findIndex(snap => !snap || !snap.exists());
+    refreshAllRivers();
+
+    if (firstUnanswered === -1) {
+      enterPlayerFinishedRaceView();
+      return;
+    }
+
+    showSelfPacedQuestion(firstUnanswered);
+  }
+
+  function showSelfPacedQuestion(qIdx) {
+    stopQuestionTimer();
+    stopAdvanceTimers();
+
+    const q = pState.questionsCache[qIdx];
+    if (!q || qIdx >= pState.questionsCache.length) {
+      enterPlayerFinishedRaceView();
+      return;
+    }
+
+    pState.currentQ = qIdx;
+    pState.phase = "question";
+    pState.currentQuestionData = q;
+    pState.answered = false;
+    pState.submitting = false;
+    pState.timeUp = false;
+    pState.selectedChoice = null;
+    pState.waitingResultForQ = -1;
+    pState.lastUrgentSec = -1;
+    pState.allQuestionsDone = false;
+
+    const isFever = Boolean(pState.enableFever) && pState.questionsCache.length >= 2 && qIdx === pState.questionsCache.length - 1;
+    pState.isFever = isFever;
+    document.body.classList.toggle("fever-mode", isFever);
+    qFeverBadge.classList.toggle("hidden", !isFever);
+
+    if (isFever) {
+      showToast("🔥 SOAL TERAKHIR • POIN 2× FEVER!", "fever-toast");
+      playSound("fever");
+    }
+
+    const dur = pState.useCSVTimer
+      ? Math.max(5, Math.min(300, Number(q.timeLimit) || pState.defaultTimer))
+      : pState.defaultTimer;
+    const qStart = getOrCreateQStart(qIdx);
+
+    pState.currentQStartedAt = qStart;
+    pState.currentQDuration = dur;
+
+    pQNum.textContent = qIdx + 1;
+    pTotalQ.textContent = pState.questionsCache.length;
+    pRaceQNum.textContent = qIdx + 1;
+    pRaceTotalQ.textContent = pState.questionsCache.length;
+    pRaceStatus.textContent = "⚡ Sedang Berlangsung";
+    playerFinishedBanner.classList.add("hidden");
+    btnBackToQuestion.classList.remove("hidden");
+
+    pQuestionText.textContent = q.q || "Pertanyaan";
+    pAnsweredMsg.classList.add("hidden");
+    pResultFeedback.classList.add("hidden");
+    btnNextManual.classList.add("hidden");
+    btnPeekRace.classList.add("hidden");
+    qReactionBar.classList.add("hidden");
+
+    renderQuestionOptions(q);
+    updateHud();
+    refreshAllRivers();
+
+    if (!pState.viewingRaceManually) {
+      switchPView("p-view-question");
+    }
+
+    startQuestionTimer(qStart, dur, true);
+  }
+
+  function renderQuestionOptions(q) {
+    const opts = Array.isArray(q?.options) ? q.options : [];
+    pOptions.innerHTML = opts.map((opt, i) => `
+      <button type="button"
+              class="p-option-btn opt-color-${i % 4}"
+              data-choice="${i}"
+              id="pOpt${i}">
+        <span class="po-letter">
+          <span class="po-shape" aria-hidden="true">${OPTION_SHAPES[i % OPTION_SHAPES.length]}</span>
+          <span>${OPTION_LETTERS[i] || i + 1}</span>
+        </span>
+        <span class="po-text">${esc(opt)}</span>
+      </button>
+    `).join("");
+  }
+
+  async function submitSelfPacedAnswer(choice, isTimeout = false) {
+    if (pState.answered || pState.submitting || !isSelfPaced() || pState.status !== "active") return;
+    const qIdx = pState.currentQ;
+    if (qIdx < 0) return;
+
+    pState.submitting = true;
+    pState.selectedChoice = choice;
+    stopQuestionTimer();
+
+    if (isTimeout) {
+      disableAllOptions();
+      pState.timeUp = true;
+    } else {
+      lockOptionButtons(choice);
+      vibrate(25);
+      playSound("lock");
+    }
+
+    const elapsed = isTimeout
+      ? pState.currentQDuration
+      : Math.max(0, Math.min(pState.currentQDuration, (now() - pState.currentQStartedAt) / 1000));
+
+    pResultFeedback.className = "result-feedback pending";
+    pResultFeedback.classList.remove("hidden");
+    pResultFeedback.innerHTML = isTimeout
+      ? `<span class="fb-title">⏰ Waktu Habis!</span><span class="fb-sub">Menyiapkan soal berikutnya...</span>`
+      : `<span class="fb-title">📨 Jawaban Dikirim!</span><span class="fb-sub">Mengecek hasil &amp; mendorong bebekmu...</span>`;
+
+    try {
+      await set(ref(db, `rooms/${pState.roomCode}/answers/${qIdx}/${uid}`), {
+        choice,
+        at: now(),
+        elapsed: Math.round(elapsed * 100) / 100,
+        duration: pState.currentQDuration,
+        qStartedAt: pState.currentQStartedAt,
+        timeout: Boolean(isTimeout)
+      });
+
+      pState.answered = true;
+      pState.waitingResultForQ = qIdx;
+
+      // Bila Host sudah lebih dulu menulis lastResult untuk soal ini, tangani langsung
+      const me = pState.players?.[uid];
+      if (me?.lastResult && Number(me.lastResult.qIdx) === qIdx) {
+        handleSelfPacedResultUpdate(me);
+        return;
+      }
+
+      // Fallback agar pemain tidak pernah terhambat menunggu Host
+      clearTimeout(resultFallbackTimer);
+      resultFallbackTimer = setTimeout(() => {
+        if (pState.currentQ === qIdx && !pState.advancedForQ.has(qIdx) && pState.status === "active") {
+          showFallbackAutoNext(qIdx, isTimeout);
+        }
+      }, RESULT_FALLBACK_MS);
+    } catch (_) {
+      // Mungkin jawaban sudah tersimpan sebelum koneksi sempat putus
+      try {
+        const snap = await get(ref(db, `rooms/${pState.roomCode}/answers/${qIdx}/${uid}`));
+        if (snap.exists()) {
+          pState.answered = true;
+          pState.waitingResultForQ = qIdx;
+          showFallbackAutoNext(qIdx, isTimeout);
+          return;
+        }
+      } catch (__) {}
+
+      // Jika benar-benar gagal jaringan dan belum timeout, izinkan ulang
+      if (!isTimeout) {
+        pState.selectedChoice = null;
+        pOptions.querySelectorAll(".p-option-btn").forEach(b => {
+          b.disabled = false;
+          b.classList.remove("selected");
+        });
+        pResultFeedback.classList.add("hidden");
+        showToast("Gagal mengirim jawaban, coba ketuk lagi!");
+        startQuestionTimer(pState.currentQStartedAt, pState.currentQDuration, true);
+      } else {
+        showFallbackAutoNext(qIdx, true);
+      }
+    } finally {
+      pState.submitting = false;
+    }
+  }
+
+  function showFallbackAutoNext(qIdx, isTimeout) {
+    const isLast = qIdx >= pState.questionsCache.length - 1;
+    pResultFeedback.className = "result-feedback pending";
+    pResultFeedback.classList.remove("hidden");
+    pResultFeedback.innerHTML = `
+      <span class="fb-title">${isTimeout ? "⏰ Waktu Habis" : "✅ Jawaban Tersimpan!"}</span>
+      <span class="fb-sub">${isLast ? "Menuju arena balapan penuh..." : "Lanjut otomatis ke soal berikutnya..."}</span>
+      <div class="auto-next-bar"><div class="auto-next-fill" id="autoNextFill"></div></div>
+    `;
+    scheduleAutoAdvance(qIdx, 550);
+  }
+
+  function handleSelfPacedResultUpdate(me) {
+    const res = me?.lastResult;
+    if (!res || !Number.isInteger(Number(res.qIdx))) return;
+
+    const qIdx = Number(res.qIdx);
+    const key = `${qIdx}_${res.at ?? ""}`;
+    if (pState.handledResultKeys.has(key)) return;
+    pState.handledResultKeys.add(key);
+
+    if (pState.status !== "active") return;
+
+    // Jika hasil terlambat dari soal sebelumnya, cukup beri notifikasi toast
+    if (qIdx < pState.currentQ) {
+      if (res.correct) {
+        showToast(`✅ Soal ${qIdx + 1}: Benar! +${Math.round(Number(res.gain) || 0)} pt`);
+      } else {
+        showToast(res.timeout ? `⏰ Soal ${qIdx + 1}: Waktu habis` : `❌ Soal ${qIdx + 1}: Belum tepat`);
+      }
+      return;
+    }
+
+    if (qIdx !== pState.currentQ || pState.waitingResultForQ !== qIdx) return;
+
+    clearTimeout(resultFallbackTimer);
+    resultFallbackTimer = null;
+
+    const correctIdx = parseIndex(res.correctAnswer);
+    const q = pState.questionsCache[qIdx];
+    const isCorrect = Boolean(res.correct);
+    const isTimeout = Boolean(res.timeout);
+    const gain = Math.round(Number(res.gain) || 0);
+    const distAdd = Math.round(Number(res.distAdd) || 0);
+    const streak = Number(res.streak) || 0;
+
+    pOptions.querySelectorAll(".p-option-btn").forEach(b => {
+      b.disabled = true;
+      b.classList.remove("selected");
+      const idx = Number(b.dataset.choice);
+      if (correctIdx >= 0 && idx === correctIdx) {
+        b.classList.add("is-correct");
+        b.classList.remove("is-wrong");
+      } else {
+        b.classList.add("is-wrong");
+      }
+    });
+
+    const correctLabel = correctIdx >= 0 && q?.options?.[correctIdx]
+      ? `${OPTION_LETTERS[correctIdx] || correctIdx + 1}. ${q.options[correctIdx]}`
+      : "";
+
+    const notes = [];
+    if (gain > 0) notes.push(`+${gain} pt`);
+    if (distAdd > 0) notes.push(`+${distAdd}m`);
+    if (streak >= 2) notes.push(`Streak ${streak}🔥`);
+    if (res.isFever) notes.push("Fever 2×");
+
+    const isLast = qIdx >= pState.questionsCache.length - 1;
+    const delayMs = pState.autoAdvanceDelayMs === 0 ? 220 : Math.max(450, pState.autoAdvanceDelayMs);
+
+    pResultFeedback.classList.remove("hidden", "pending", "correct", "wrong");
+    if (isCorrect) {
+      pResultFeedback.classList.add("correct");
+      pResultFeedback.innerHTML = `
+        <span class="fb-title">🎉 BENAR! Bebekmu Melaju!</span>
+        <span class="fb-sub">${notes.length ? esc(notes.join(" • ")) : "Mantap!"}</span>
+        <div class="auto-next-bar"><div class="auto-next-fill" id="autoNextFill"></div></div>
+      `;
+      playSound(streak >= 2 ? "streak" : "correct");
+      vibrate([35, 35, 65]);
+    } else {
+      pResultFeedback.classList.add("wrong");
+      pResultFeedback.innerHTML = `
+        <span class="fb-title">${isTimeout ? "⏰ Waktu Habis!" : "😅 Belum Tepat"}</span>
+        <span class="fb-sub">${correctLabel ? `Benar: ${esc(correctLabel)}` : (isLast ? "Menuju arena balapan..." : "Lanjut ke soal berikutnya...")}</span>
+        <div class="auto-next-bar"><div class="auto-next-fill" id="autoNextFill"></div></div>
+      `;
+      playSound("wrong");
+      vibrate(110);
+    }
+
+    scheduleAutoAdvance(qIdx, delayMs);
+  }
+
+  function scheduleAutoAdvance(fromQIdx, delayMs) {
+    if (pState.advancedForQ.has(fromQIdx)) return;
+    clearTimeout(autoAdvanceTimer);
+
+    const fill = $("autoNextFill");
+    if (fill) {
+      fill.style.transition = "none";
+      fill.style.transform = "scaleX(1)";
+      requestAnimationFrame(() => {
+        fill.style.transition = `transform ${delayMs}ms linear`;
+        fill.style.transform = "scaleX(0)";
+      });
+    }
+
+    const isLast = fromQIdx >= pState.questionsCache.length - 1;
+    btnNextManual.textContent = isLast ? "🏁 Lihat Balapan" : "⏭ Lanjut Sekarang";
+    btnNextManual.classList.remove("hidden");
+
+    autoAdvanceTimer = setTimeout(() => {
+      advanceFromSelfPacedQuestion(fromQIdx);
+    }, delayMs);
+  }
+
+  function advanceFromSelfPacedQuestion(fromQIdx) {
+    if (pState.advancedForQ.has(fromQIdx) || !isSelfPaced() || pState.status !== "active") return;
+    pState.advancedForQ.add(fromQIdx);
+    clearTimeout(autoAdvanceTimer);
+    autoAdvanceTimer = null;
+    btnNextManual.classList.add("hidden");
+
+    const nextIdx = fromQIdx + 1;
+    if (nextIdx >= pState.questionsCache.length) {
+      enterPlayerFinishedRaceView();
+    } else {
+      showSelfPacedQuestion(nextIdx);
+    }
+  }
+
+  btnNextManual.addEventListener("click", () => {
+    if (isSelfPaced() && pState.answered) {
+      advanceFromSelfPacedQuestion(pState.currentQ);
+    }
+  });
+
+  function enterPlayerFinishedRaceView() {
+    stopQuestionTimer();
+    stopAdvanceTimers();
+    pState.allQuestionsDone = true;
+    pState.viewingRaceManually = false;
+    pState.isFever = false;
+    document.body.classList.remove("fever-mode");
+
+    pRaceQNum.textContent = pState.totalQ;
+    pRaceTotalQ.textContent = pState.totalQ;
+    pRaceStatus.textContent = "🏁 Menunggu Hasil Akhir";
+    playerFinishedBanner.classList.remove("hidden");
+    btnBackToQuestion.classList.add("hidden");
+
+    updateHud();
+    refreshAllRivers();
+    switchPView("p-view-race");
+
+    if (!pState.finishCelebrated) {
+      pState.finishCelebrated = true;
+      playSound("finish");
+      launchConfetti(confettiCanvas, 3200, { particleCount: 95 });
+    }
+  }
+
+  // ===== MODE 2: CLASSIC (Host-paced compatibility) =====
+  function handleClassicMetaUpdate(meta) {
+    const prevFever = pState.isFever;
+    pState.isFever = Boolean(meta.isFever);
+    document.body.classList.toggle("fever-mode", pState.isFever);
+    qFeverBadge.classList.toggle("hidden", !pState.isFever);
+
     const qIdx = parseIndex(meta.currentQuestion);
     if (qIdx < 0) return;
 
     const phase = meta.phase || "question";
     const revealedAnswer = parseIndex(meta.revealedAnswer);
     const qStart = Number(meta.questionStartedAt) || now();
-    const qDur = Math.max(5, Number(meta.questionDuration) || DURATION);
+    const qDur = Math.max(5, Number(meta.questionDuration) || pState.defaultTimer);
     const qChanged = qIdx !== pState.currentQ;
 
     if (qChanged) {
@@ -1324,7 +1919,7 @@
         playSound("fever");
       }
 
-      loadQuestion(qIdx, qStart, qDur);
+      loadClassicQuestion(qIdx, qStart, qDur);
     } else {
       pState.phase = phase;
       if (revealedAnswer >= 0) pState.revealedAnswer = revealedAnswer;
@@ -1335,76 +1930,39 @@
     }
 
     if (phase === "question") {
+      btnNextManual.classList.add("hidden");
       btnPeekRace.classList.toggle("hidden", !pState.answered);
-      btnBackToQuestion.classList.toggle("hidden", false);
+      btnBackToQuestion.classList.remove("hidden");
       qReactionBar.classList.toggle("hidden", !pState.answered);
       pRaceStatus.textContent = "⏳ Soal Berlangsung";
 
       if (pState.viewingRaceManually && pState.answered) {
-        renderPlayerRace();
+        refreshAllRivers();
         switchPView("p-view-race");
       } else if (!qChanged) {
         switchPView("p-view-question");
       }
       if (!qChanged && !pState.timeUp) {
-        startQuestionTimer(qStart, qDur);
+        startQuestionTimer(qStart, qDur, false);
       }
     } else if (phase === "reveal") {
       stopQuestionTimer();
       pRaceStatus.textContent = "💡 Jawaban Dibuka";
       btnPeekRace.classList.remove("hidden");
       qReactionBar.classList.remove("hidden");
-      if (!pState.viewingRaceManually) {
-        switchPView("p-view-question");
-      }
-      if (pState.currentQuestionData) {
-        applyRevealUI();
-      }
+      if (!pState.viewingRaceManually) switchPView("p-view-question");
+      if (pState.currentQuestionData) applyClassicRevealUI();
     } else if (phase === "race") {
       stopQuestionTimer();
       pState.viewingRaceManually = false;
-      pRaceStatus.textContent = "🏇 Bebek Melaju!";
+      pRaceStatus.textContent = "🌊 Bebek Melaju!";
       btnBackToQuestion.classList.add("hidden");
-      renderPlayerRace();
+      refreshAllRivers();
       switchPView("p-view-race");
     }
   }
 
-  function startCountdownOverlay(startedAt) {
-    const key = String(startedAt);
-    if (pState.countdownKey === key && countdownInterval) return;
-    stopCountdown();
-    pState.countdownKey = key;
-    countdownOverlay.classList.remove("hidden");
-
-    const tick = () => {
-      const elapsedSec = (now() - startedAt) / 1000;
-      const remain = Math.ceil(3 - elapsedSec);
-      const displayVal = remain > 0 ? String(remain) : "QUACK!";
-
-      if (lastRenderedCountdown !== displayVal) {
-        lastRenderedCountdown = displayVal;
-        countdownNum.textContent = displayVal;
-        countdownSub.textContent = remain > 0 ? "Siap di garis start..." : "Balapan dimulai!";
-        countdownNum.style.animation = "none";
-        void countdownNum.offsetWidth;
-        countdownNum.style.animation = "";
-
-        if (remain > 0) {
-          playSound("countdown");
-        } else {
-          playSound("go");
-          vibrate([40, 40, 80]);
-        }
-      }
-    };
-
-    tick();
-    countdownInterval = setInterval(tick, 100);
-  }
-
-  // ===== QUESTION SCREEN =====
-  async function loadQuestion(qIdx, qStart, qDur) {
+  async function loadClassicQuestion(qIdx, qStart, qDur) {
     const token = ++pState.qLoadToken;
     pQNum.textContent = qIdx + 1;
     pTotalQ.textContent = pState.totalQ;
@@ -1413,42 +1971,27 @@
     pAnsweredMsg.classList.add("hidden");
     pResultFeedback.classList.add("hidden");
     btnPeekRace.classList.add("hidden");
+    btnNextManual.classList.add("hidden");
     qReactionBar.classList.add("hidden");
     pState.currentQuestionData = null;
 
-    if (!pState.viewingRaceManually) {
-      switchPView("p-view-question");
-    }
+    if (!pState.viewingRaceManually) switchPView("p-view-question");
 
     try {
       const [qSnap, existingAnsSnap] = await Promise.all([
         get(ref(db, `rooms/${pState.roomCode}/questions/${qIdx}`)),
         get(ref(db, `rooms/${pState.roomCode}/answers/${qIdx}/${uid}`))
       ]);
-
       if (token !== pState.qLoadToken) return;
       const q = qSnap.val();
       if (!q) {
-        pQuestionText.textContent = "Menunggu soal berikutnya dari Host...";
+        pQuestionText.textContent = "Menunggu soal dari Host...";
         return;
       }
 
       pState.currentQuestionData = q;
       pQuestionText.textContent = q.q || "Pertanyaan";
-
-      const opts = Array.isArray(q.options) ? q.options : [];
-      pOptions.innerHTML = opts.map((opt, i) => `
-        <button type="button"
-                class="p-option-btn opt-color-${i % 4}"
-                data-choice="${i}"
-                id="pOpt${i}">
-          <span class="po-letter">
-            <span class="po-shape" aria-hidden="true">${OPTION_SHAPES[i % OPTION_SHAPES.length]}</span>
-            <span>${OPTION_LETTERS[i] || i + 1}</span>
-          </span>
-          <span class="po-text">${esc(opt)}</span>
-        </button>
-      `).join("");
+      renderQuestionOptions(q);
 
       const existingAns = existingAnsSnap.val();
       if (existingAns && Number.isInteger(Number(existingAns.choice))) {
@@ -1462,19 +2005,19 @@
       }
 
       updateHud();
-      const duration = Math.max(5, Number(qDur) || Number(q.timeLimit) || DURATION);
+      refreshAllRivers();
 
+      const duration = Math.max(5, Number(qDur) || Number(q.timeLimit) || DURATION);
       if (pState.phase === "reveal") {
         stopQuestionTimer();
         playerTimerBar.style.width = "0%";
         pTimerNum.textContent = "⏱ 0s";
-        applyRevealUI();
+        applyClassicRevealUI();
       } else if (pState.phase === "race") {
         stopQuestionTimer();
-        renderPlayerRace();
         switchPView("p-view-race");
       } else {
-        startQuestionTimer(qStart, duration);
+        startQuestionTimer(qStart, duration, false);
       }
     } catch (_) {
       if (token !== pState.qLoadToken) return;
@@ -1482,9 +2025,72 @@
     }
   }
 
-  function startQuestionTimer(startedAt, durationSec) {
+  function applyClassicRevealUI() {
+    const q = pState.currentQuestionData;
+    const correctIdx = pState.revealedAnswer >= 0 ? pState.revealedAnswer : parseIndex(q?.answer);
+
+    pOptions.querySelectorAll(".p-option-btn").forEach(b => {
+      b.disabled = true;
+      b.classList.remove("selected");
+      const idx = Number(b.dataset.choice);
+      if (correctIdx >= 0 && idx === correctIdx) {
+        b.classList.add("is-correct");
+        b.classList.remove("is-wrong");
+      } else {
+        b.classList.add("is-wrong");
+      }
+    });
+
+    pAnsweredMsg.classList.add("hidden");
+    const answeredCorrectly = correctIdx >= 0 && pState.selectedChoice === correctIdx;
+    const correctLabel = correctIdx >= 0 && q?.options?.[correctIdx]
+      ? `${OPTION_LETTERS[correctIdx] || correctIdx + 1}. ${q.options[correctIdx]}`
+      : "";
+
+    pResultFeedback.classList.remove("hidden", "pending", "correct", "wrong");
+    if (pState.selectedChoice === null) {
+      pResultFeedback.classList.add("wrong");
+      pResultFeedback.innerHTML = `<span class="fb-title">⏰ Waktu Habis!</span><span class="fb-sub">${correctLabel ? `Jawaban benar: ${esc(correctLabel)}` : "Bersiap soal berikutnya!"}</span>`;
+    } else if (answeredCorrectly) {
+      pResultFeedback.classList.add("correct");
+      pResultFeedback.innerHTML = `<span class="fb-title">🎉 BENAR! Bebekmu Melaju!</span><span class="fb-sub" id="fbSubText">${pState.isFever ? "🔥 Bonus Fever 2× aktif!" : "Mantap! Pertahankan streak timmu."}</span>`;
+    } else {
+      pResultFeedback.classList.add("wrong");
+      pResultFeedback.innerHTML = `<span class="fb-title">😅 Belum Tepat</span><span class="fb-sub">${correctLabel ? `Jawaban benar: ${esc(correctLabel)}` : "Kejar di soal berikutnya!"}</span>`;
+    }
+
+    if (pState.revealHandledForQ !== pState.currentQ) {
+      pState.revealHandledForQ = pState.currentQ;
+      if (answeredCorrectly) {
+        const myStreak = Number(pState.streaks?.[pState.selectedTeam?.id] ?? pState.players?.[uid]?.streak) || 0;
+        playSound(myStreak >= 2 ? "streak" : "correct");
+        vibrate([40, 40, 80]);
+      } else {
+        playSound("wrong");
+        vibrate(120);
+      }
+      refreshClassicRevealPointsText();
+    }
+  }
+
+  function refreshClassicRevealPointsText() {
+    const subEl = $("fbSubText");
+    if (!subEl) return;
+    const me = pState.players?.[uid];
+    if (!me) return;
+    const gain = Number(me.lastGain);
+    if (Number.isFinite(gain) && gain > 0) {
+      const streak = Number(pState.streaks?.[pState.selectedTeam?.id] ?? me.streak) || 0;
+      const feverNote = pState.isFever ? " • Fever 2×" : "";
+      const streakNote = streak >= 2 ? ` • Streak ${streak}🔥` : "";
+      subEl.textContent = `+${Math.round(gain)} poin${feverNote}${streakNote}`;
+    }
+  }
+
+  // ===== SHARED TIMER & OPTIONS HANDLER =====
+  function startQuestionTimer(startedAt, durationSec, selfPacedMode) {
     stopQuestionTimer();
-    const updateBar = () => {
+    const tick = () => {
       const elapsed = Math.max(0, (now() - startedAt) / 1000);
       const remaining = Math.max(0, durationSec - elapsed);
       const pct = Math.max(0, Math.min(100, (remaining / durationSec) * 100));
@@ -1505,31 +2111,32 @@
       if (remaining <= 0) {
         stopQuestionTimer();
         pState.timeUp = true;
-        if (!pState.answered && pState.phase === "question") {
-          disableAllOptions();
-          pAnsweredMsg.textContent = "⏰ Waktu habis! Menunggu Host membuka jawaban...";
-          pAnsweredMsg.classList.remove("hidden");
-          btnPeekRace.classList.remove("hidden");
-          qReactionBar.classList.remove("hidden");
+        if (!pState.answered && pState.status === "active") {
+          if (selfPacedMode) {
+            submitSelfPacedAnswer(-1, true);
+          } else if (pState.phase === "question") {
+            disableAllOptions();
+            pAnsweredMsg.textContent = "⏰ Waktu habis! Menunggu Host membuka jawaban...";
+            pAnsweredMsg.classList.remove("hidden");
+            btnPeekRace.classList.remove("hidden");
+            qReactionBar.classList.remove("hidden");
+          }
         }
       }
     };
 
-    updateBar();
-    timerInterval = setInterval(updateBar, 100);
+    tick();
+    timerInterval = setInterval(tick, 100);
   }
 
   function disableAllOptions() {
-    pOptions.querySelectorAll(".p-option-btn").forEach(b => {
-      b.disabled = true;
-    });
+    pOptions.querySelectorAll(".p-option-btn").forEach(b => { b.disabled = true; });
   }
 
   function lockOptionButtons(selectedIdx) {
     pOptions.querySelectorAll(".p-option-btn").forEach(b => {
       b.disabled = true;
-      const idx = Number(b.dataset.choice);
-      b.classList.toggle("selected", idx === selectedIdx);
+      b.classList.toggle("selected", Number(b.dataset.choice) === selectedIdx);
     });
   }
 
@@ -1538,10 +2145,16 @@
     if (!btn || btn.disabled) return;
     unlockAudio();
 
-    if (pState.answered || pState.submitting || pState.timeUp || pState.phase !== "question") return;
     const choice = Number(btn.dataset.choice);
-    if (!Number.isInteger(choice)) return;
+    if (!Number.isInteger(choice) || choice < 0) return;
 
+    if (isSelfPaced()) {
+      submitSelfPacedAnswer(choice, false);
+      return;
+    }
+
+    // Classic mode submit
+    if (pState.answered || pState.submitting || pState.timeUp || pState.phase !== "question") return;
     pState.submitting = true;
     pState.selectedChoice = choice;
     lockOptionButtons(choice);
@@ -1558,8 +2171,7 @@
       pAnsweredMsg.classList.remove("hidden");
       btnPeekRace.classList.remove("hidden");
       qReactionBar.classList.remove("hidden");
-    } catch (err) {
-      // Mungkin jawaban sudah tersimpan sebelumnya (rule !data.exists())
+    } catch (_) {
       try {
         const snap = await get(ref(db, `rooms/${pState.roomCode}/answers/${pState.currentQ}/${uid}`));
         if (snap.exists()) {
@@ -1572,9 +2184,8 @@
           qReactionBar.classList.remove("hidden");
           return;
         }
-      } catch (_) {}
+      } catch (__) {}
 
-      // Bila benar-benar gagal jaringan, izinkan coba lagi
       pState.selectedChoice = null;
       pOptions.querySelectorAll(".p-option-btn").forEach(b => {
         b.disabled = false;
@@ -1586,144 +2197,27 @@
     }
   });
 
-  function applyRevealUI() {
-    const q = pState.currentQuestionData;
-    const correctIdx = pState.revealedAnswer >= 0
-      ? pState.revealedAnswer
-      : parseIndex(q?.answer);
-
-    pOptions.querySelectorAll(".p-option-btn").forEach(b => {
-      b.disabled = true;
-      b.classList.remove("selected");
-      const idx = Number(b.dataset.choice);
-      if (correctIdx >= 0 && idx === correctIdx) {
-        b.classList.add("is-correct");
-        b.classList.remove("is-wrong");
-      } else if (pState.selectedChoice !== null && idx === pState.selectedChoice && idx !== correctIdx) {
-        b.classList.add("is-wrong");
-      } else if (correctIdx >= 0) {
-        b.classList.add("is-wrong");
-      }
-    });
-
-    pAnsweredMsg.classList.add("hidden");
-
-    const answeredCorrectly = correctIdx >= 0 && pState.selectedChoice === correctIdx;
-    const correctLabel = correctIdx >= 0 && q?.options?.[correctIdx]
-      ? `${OPTION_LETTERS[correctIdx] || correctIdx + 1}. ${q.options[correctIdx]}`
-      : "";
-
-    pResultFeedback.classList.remove("hidden", "correct", "wrong");
-
-    if (pState.selectedChoice === null) {
-      pResultFeedback.classList.add("wrong");
-      pResultFeedback.innerHTML = `
-        <span class="fb-title">⏰ Waktu Habis!</span>
-        <span class="fb-sub">${correctLabel ? `Jawaban benar: ${esc(correctLabel)}` : "Bersiap untuk soal berikutnya!"}</span>
-      `;
-    } else if (answeredCorrectly) {
-      pResultFeedback.classList.add("correct");
-      pResultFeedback.innerHTML = `
-        <span class="fb-title">🎉 BENAR! Bebekmu Melaju!</span>
-        <span class="fb-sub" id="fbSubText">${pState.isFever ? "🔥 Bonus Fever 2× aktif!" : "Mantap! Pertahankan streak timmu."}</span>
-      `;
-    } else {
-      pResultFeedback.classList.add("wrong");
-      pResultFeedback.innerHTML = `
-        <span class="fb-title">😅 Belum Tepat</span>
-        <span class="fb-sub">${correctLabel ? `Jawaban benar: ${esc(correctLabel)}` : "Jangan menyerah, kejar di soal berikutnya!"}</span>
-      `;
-    }
-
-    if (pState.revealHandledForQ !== pState.currentQ) {
-      pState.revealHandledForQ = pState.currentQ;
-      if (answeredCorrectly) {
-        const myStreak = Number(pState.streaks?.[pState.selectedTeam?.id] ?? pState.players?.[uid]?.streak) || 0;
-        playSound(myStreak >= 2 ? "streak" : "correct");
-        vibrate([40, 40, 80]);
-      } else {
-        playSound("wrong");
-        vibrate(120);
-      }
-      refreshRevealPointsText();
-    }
-  }
-
-  function refreshRevealPointsText() {
-    const subEl = $("fbSubText");
-    if (!subEl) return;
-    const me = pState.players?.[uid];
-    if (!me) return;
-    const gain = Number(me.lastGain);
-    if (Number.isFinite(gain) && gain > 0) {
-      const streak = Number(pState.streaks?.[pState.selectedTeam?.id] ?? me.streak) || 0;
-      const feverNote = pState.isFever ? " • Fever 2×" : "";
-      const streakNote = streak >= 2 ? ` • Streak ${streak}🔥` : "";
-      subEl.textContent = `+${Math.round(gain)} poin${feverNote}${streakNote}`;
-    }
-  }
-
-  btnPeekRace.addEventListener("click", () => {
+  // ===== EXPAND / COLLAPSE MINI RIVER VIEW =====
+  function openFullRaceOverlay() {
     pState.viewingRaceManually = true;
     playSound("pop");
-    renderPlayerRace();
+    refreshAllRivers();
     switchPView("p-view-race");
-  });
+  }
+
+  btnExpandRace.addEventListener("click", openFullRaceOverlay);
+  btnPeekRace.addEventListener("click", openFullRaceOverlay);
 
   btnBackToQuestion.addEventListener("click", () => {
+    if (pState.allQuestionsDone) return;
     pState.viewingRaceManually = false;
     playSound("pop");
     switchPView("p-view-question");
   });
 
-  // ===== RACE VIEW =====
-  function renderPlayerRace() {
-    const sorted = rank(pState.teams);
-    const maxDist = Math.max(FINISH_PER_Q, pState.totalQ * FINISH_PER_Q);
-
-    pRaceQNum.textContent = Math.max(1, pState.currentQ + 1);
-    pRaceTotalQ.textContent = pState.totalQ;
-
-    const myIdx = sorted.findIndex(([id]) => id === pState.selectedTeam?.id);
-    const myDist = myIdx >= 0 ? Math.round(Number(sorted[myIdx][1].distance) || 0) : 0;
-
-    pLanes.innerHTML = sorted.map(([id, t], i) => {
-      const dist = Number(t.distance) || 0;
-      const pct = Math.max(0, Math.min(100, (dist / maxDist) * 100));
-      const isYou = id === pState.selectedTeam?.id;
-      const color = safeColor(t.color, COLORS[i % COLORS.length]);
-      const variant = getTeamVariant(t, i);
-      const streak = Number(pState.streaks?.[id] ?? t.streak) || 0;
-      const rankBadge = i === 0 ? "👑" : `#${i + 1}`;
-
-      return `
-        <div class="p-lane ${isYou ? "your-lane" : ""}" style="border-left-color:${color}">
-          <div class="pl-info">
-            <span class="pl-name" style="color:${color}">
-              ${rankBadge} ${esc(t.name || "Tim")}
-              ${isYou ? `<span class="you-tag">KAMU</span>` : ""}
-              ${streak >= 2 ? `<span class="streak-chip">🔥${streak}</span>` : ""}
-            </span>
-            <span class="pl-dist">${Math.round(dist)}m</span>
-          </div>
-          <div class="pl-track">
-            <div class="pl-progress" style="width:${pct}%; background:${color}"></div>
-            <div class="pl-duck ${pState.phase === "race" ? "duck-boost" : ""}" style="left:${pct}%">
-              ${duckSVG(color, variant)}
-            </div>
-          </div>
-        </div>
-      `;
-    }).join("");
-
-    if (pState.selectedTeam) {
-      const rankText = myIdx >= 0 ? `Posisi #${myIdx + 1}` : "Berlomba";
-      yourTeamBadge.textContent = `Tim ${pState.selectedTeam.name} • ${rankText} • ${myDist}m / ${maxDist}m`;
-    }
-  }
-
   // ===== RESULTS VIEW =====
   async function showPlayerResults() {
+    clearQStartCache(pState.roomCode);
     switchPView("p-view-results");
 
     try {
