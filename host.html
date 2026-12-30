@@ -1,165 +1,587 @@
-<!doctype html>
-<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Host - Quack Race</title>
-<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@800&family=Nunito:wght@500;800&display=swap" rel="stylesheet">
-<script src="https://cdn.tailwindcss.com/3.4.17"></script>
-<link rel="stylesheet" href="style.css"></head>
-<body>
-<section id="setup" class="max-w-2xl mx-auto p-4 space-y-3">
-  <h1 class="text-3xl">Siapkan soal</h1>
-  <p>Format JSON: <code>q</code>, 4 <code>options</code>, dan <code>answer</code> (0–3).</p>
-  <textarea id="json" rows="14" class="font-mono text-sm"></textarea>
-  <button id="create" class="btn">Buat Room</button>
-</section>
-<section id="game" class="hidden">
-  <header class="flex flex-wrap gap-3 items-center justify-between p-3">
-    <div><div class="display text-3xl">Game ID: <span id="code"></span></div><div id="info"></div></div>
-    <ol id="top" class="flex flex-wrap gap-2"></ol>
-    <button id="next" class="btn">Mulai Game</button>
-  </header>
-  <div id="mini"></div>
-  <div id="river"><div id="world"></div></div>
-  <div id="panel" class="p-3 text-center"></div>
-</section>
-<div id="podium" class="hidden fixed inset-0 bg-[#12343bee] grid place-items-center p-4 z-20"></div>
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Host - Live Quack Race</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+</head>
+<body class="host-body">
+
+<!-- ===== VIEW: SETUP ===== -->
+<div id="view-setup" class="view active">
+  <div class="card setup-card">
+    <h1>🦆 Setup Game</h1>
+
+    <!-- Step 1: Upload CSV -->
+    <section class="setup-section">
+      <h2>📄 Upload Soal (CSV)</h2>
+      <div class="drop-zone" id="dropZone">
+        <input type="file" id="csvInput" accept=".csv" hidden>
+        <p>📂 Klik atau drag file CSV di sini</p>
+        <small>Format: KMI Quiz Battle Blooket Import</small>
+      </div>
+      <button class="btn btn-secondary" onclick="loadSampleQuestions()">Gunakan Soal Contoh</button>
+      <div id="questionCount" class="badge hidden">0 soal dimuat</div>
+    </section>
+
+    <!-- Step 2: Preview Questions -->
+    <section class="setup-section" id="questionsPreview" style="display:none">
+      <h2>📝 Preview Soal (<span id="qCountLabel">0</span>)</h2>
+      <div class="questions-list" id="questionsList"></div>
+    </section>
+
+    <!-- Step 3: Teams -->
+    <section class="setup-section">
+      <h2>🏷️ Konfigurasi Tim</h2>
+      <div class="team-input-row">
+        <input type="text" id="teamNameInput" placeholder="Nama tim..." maxlength="20">
+        <button class="btn btn-primary" onclick="addTeam()">+ Tambah</button>
+      </div>
+      <div class="teams-list" id="teamsList"></div>
+      <div class="setting-row">
+        <label>Maks pemain per tim:</label>
+        <input type="number" id="maxPerTeam" value="5" min="2" max="10" class="num-input">
+      </div>
+    </section>
+
+    <!-- Step 4: Settings -->
+    <section class="setup-section">
+      <h2>⚙️ Pengaturan</h2>
+      <div class="setting-row">
+        <label>Timer default per soal (detik):</label>
+        <input type="number" id="defaultTimer" value="20" min="5" max="300" class="num-input">
+      </div>
+      <div class="setting-row">
+        <label>Gunakan timer dari CSV:</label>
+        <input type="checkbox" id="useCSVTimer" checked>
+      </div>
+    </section>
+
+    <button class="btn btn-lg btn-gold" onclick="generateRoom()" id="btnGenerateRoom" disabled>
+      🎮 Generate Room
+    </button>
+  </div>
+</div>
+
+<!-- ===== VIEW: LOBBY ===== -->
+<div id="view-lobby" class="view">
+  <div class="card lobby-card">
+    <h1>🎯 Room Siap!</h1>
+    <div class="room-code-display" id="roomCodeDisplay">------</div>
+    <div class="qr-container" id="qrContainer"></div>
+    <p class="qr-hint">Scan QR atau masukkan kode di player.html</p>
+
+    <div class="players-waiting" id="playersWaiting">
+      <h3>Menunggu pemain...</h3>
+      <div id="waitingPlayersList"></div>
+    </div>
+
+    <div class="team-status" id="teamStatus"></div>
+
+    <button class="btn btn-lg btn-green" onclick="startGame()" id="btnStartGame" disabled>
+      🚀 Mulai Game
+    </button>
+    <button class="btn btn-secondary" onclick="resetToSetup()">← Kembali</button>
+  </div>
+</div>
+
+<!-- ===== VIEW: GAME ===== -->
+<div id="view-game" class="view">
+  <div class="game-container">
+    <!-- Race Track (top half) -->
+    <div class="race-track-container" id="raceTrack">
+      <div class="track-header">
+        <span>Soal <span id="currentQNum">1</span>/<span id="totalQNum">10</span></span>
+        <span class="timer-badge" id="gameTimer">00:20</span>
+      </div>
+      <div class="lanes" id="lanes"></div>
+    </div>
+
+    <!-- Question Panel (bottom half) -->
+    <div class="question-panel" id="questionPanel">
+      <div class="question-text" id="gameQuestion">Menunggu soal...</div>
+      <div class="options-grid" id="gameOptions"></div>
+      <div class="answer-stats" id="answerStats"></div>
+      <div class="game-controls">
+        <button class="btn btn-primary" onclick="nextQuestion()">⏭️ Next</button>
+        <button class="btn btn-danger" onclick="endGame()">🏁 Akhiri</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== VIEW: RESULTS ===== -->
+<div id="view-results" class="view">
+  <div class="card results-card">
+    <h1>🏆 Hasil Akhir</h1>
+    <div id="winnerDisplay" class="winner-display"></div>
+    <div id="finalStandings" class="standings"></div>
+    <button class="btn btn-lg btn-gold" onclick="resetToSetup()">🔄 Game Baru</button>
+  </div>
+</div>
+
 <script type="module">
-import { init, db, uid, ref, onValue, get, set, update, increment, serverTimestamp, now, score, esc, rank, duck, COLORS, SAMPLE, DURATION, DRIFT } from "./app.js";
-const $ = id => document.getElementById(id), PX = 8, START = 160;
-$("json").value = JSON.stringify(SAMPLE, null, 2);
+import { init, uid, db, ref, set, update, onValue, generateRoomCode, generateTeamId, parseKMICSV, SAMPLE, COLORS, duckSVG, rank, esc, now } from './app.js';
+
+// ===== STATE =====
+let state = {
+  questions: [],
+  teams: [],       // { id, name, color, members: [] }
+  maxPerTeam: 5,
+  defaultTimer: 20,
+  useCSVTimer: true,
+  roomCode: '',
+  currentQuestion: 0,
+  timerInterval: null,
+  gameActive: false,
+  streaks: {}
+};
+
+window.state = state; // expose for inline handlers
+
+// ===== INIT =====
 await init();
-let code, qs, meta = {}, teams = {}, players = {}, results = {}, answers = {}, stopAnswers, done = new Set(), busy = false;
-const ducks = {};
-const path = p => ref(db, `rooms/${code}${p ? "/" + p : ""}`);
-const length = () => qs.length * 140;
 
-$("create").onclick = async () => {
-  try {
-    qs = JSON.parse($("json").value);
-    if (!qs.length || !qs.every(x => x.q && x.options?.length === 4 && [0,1,2,3].includes(x.answer))) throw new Error("Tiap soal wajib punya q, 4 options, dan answer 0-3.");
-  } catch (e) { return alert("JSON soal tidak valid: " + e.message); }
-  do code = String(Math.floor(100000 + Math.random() * 900000));
-  while ((await get(path("host"))).exists());
-  await set(path(), { host: uid, meta: { status: "lobby", q: -1, drift: 0 } });
-  sessionStorage.quackHost = JSON.stringify({ code, qs });
-  start();
-};
-if (sessionStorage.quackHost) { ({ code, qs } = JSON.parse(sessionStorage.quackHost)); start(); }
+// ===== CSV UPLOAD =====
+const dropZone = document.getElementById('dropZone');
+const csvInput = document.getElementById('csvInput');
 
-function start() {
-  $("setup").classList.add("hidden"); $("game").classList.remove("hidden");
-  $("code").textContent = code;
-  const L = length();
-  $("world").style.width = START + L * PX + 300 + "px";
-  for (let m = 0; m <= L; m += 100) mark(m, m ? m + " m" : "START");
-  mark(L, "", "finish");
-  onValue(path("teams"), s => { teams = s.val() || {}; syncDucks(); draw(); });
-  onValue(path("players"), s => { players = s.val() || {}; draw(); });
-  onValue(path("results"), s => results = s.val() || {});
-  onValue(path("meta"), s => {
-    const old = meta.q; meta = s.val() || {};
-    if (meta.q >= 0 && meta.q !== old) listenAnswers(meta.q);
-    draw();
-  });
-  requestAnimationFrame(frame);
-  setInterval(tick, 250);
-}
-function mark(m, text, cls = "") {
-  const d = document.createElement("div");
-  d.className = "mark " + cls; d.textContent = text; d.style.left = START + m * PX + "px";
-  $("world").append(d);
-}
-function syncDucks() {
-  Object.keys(teams).forEach(id => {
-    if (ducks[id]) return;
-    const i = Object.keys(ducks).length, color = COLORS[i % COLORS.length];
-    const lane = document.createElement("div"), el = document.createElement("div"), dot = document.createElement("i");
-    lane.className = "lane"; lane.style.cssText = `top:${i * 64}px;height:64px`;
-    el.className = "duck"; el.innerHTML = `<b>${esc(teams[id].name)}</b>` + duck(color);
-    dot.style.background = color;
-    $("world").append(lane, el); $("mini").append(dot);
-    $("world").style.height = (i + 1) * 64 + "px";
-    ducks[id] = { el, dot, i, x: teams[id].distance, slip: 0, boost: 0 };
-  });
-}
-function listenAnswers(q) {
-  stopAnswers?.(); done = new Set(); answers = {};
-  stopAnswers = onValue(path("answers/" + q), s => {
-    answers = s.val() || {};
-    if (!meta.startedAt) return;
-    for (const [pid, a] of Object.entries(answers)) {
-      const p = players[pid];
-      if (done.has(pid) || results[pid]?.q === q || !p || !teams[p.teamId]) continue;
-      done.add(pid);
-      const ok = a.choice === qs[q].answer;
-      const streak = ok ? (results[pid]?.q === q - 1 ? results[pid].streak : 0) + 1 : 0;
-      const members = Object.values(players).filter(x => x.teamId === p.teamId && x.online).length || 1;
-      const gain = ok ? score(DURATION - (a.at - meta.startedAt) / 1000, streak) / members : 0;
-      update(path(), { [`results/${pid}`]: { q, ok, streak, gain }, [`teams/${p.teamId}/distance`]: increment(gain) });
-      ducks[p.teamId][ok ? "boost" : "slip"] = performance.now() + 1500;
+dropZone.addEventListener('click', () => csvInput.click());
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.classList.remove('drag-over');
+  const file = e.dataTransfer.files[0];
+  if (file) handleCSVFile(file);
+});
+csvInput.addEventListener('change', e => {
+  if (e.target.files[0]) handleCSVFile(e.target.files[0]);
+});
+
+function handleCSVFile(file) {
+  const reader = new FileReader();
+  reader.onload = e => {
+    const questions = parseKMICSV(e.target.result);
+    if (questions.length === 0) {
+      alert('Tidak ada soal valid ditemukan. Pastikan format CSV benar.');
+      return;
     }
-    draw();
-  });
+    state.questions = questions;
+    showQuestionsPreview();
+    checkReady();
+  };
+  reader.readAsText(file);
 }
-const elapsed = () => Math.max(0, Math.min(DURATION, (now() - (meta.startedAt || now())) / 1000));
-const drift = () => (meta.drift || 0) + (meta.status === "active" ? DRIFT * elapsed() : 0);
 
-let last = performance.now();
-function frame(t) {
-  const k = 1 - Math.exp(-6 * (t - last) / 1000); last = t;
-  let lead = 0;
-  for (const [id, d] of Object.entries(ducks)) {
-    const target = (teams[id]?.distance || 0) + drift();
-    d.x += (target - d.x) * k;
-    const shown = Math.min(d.x, length());
-    lead = Math.max(lead, shown);
-    d.el.style.transform = `translate(${START + shown * PX - 32}px, ${d.i * 64 + 8}px)`;
-    d.el.classList.toggle("slip", t < d.slip);
-    d.el.classList.toggle("boost", t < d.boost);
-    d.dot.style.left = shown / length() * 100 + "%";
+window.loadSampleQuestions = function() {
+  state.questions = [...SAMPLE];
+  showQuestionsPreview();
+  checkReady();
+};
+
+function showQuestionsPreview() {
+  const preview = document.getElementById('questionsPreview');
+  const list = document.getElementById('questionsList');
+  const count = document.getElementById('qCountLabel');
+  const badge = document.getElementById('questionCount');
+
+  preview.style.display = 'block';
+  count.textContent = state.questions.length;
+  badge.textContent = `${state.questions.length} soal dimuat`;
+  badge.classList.remove('hidden');
+
+  list.innerHTML = state.questions.map((q, i) => `
+    <div class="question-item">
+      <span class="q-num">#${i + 1}</span>
+      <div class="q-text">${esc(q.q)}</div>
+      <div class="q-meta">⏱ ${q.timeLimit}s | Jawaban: ${['A','B','C','D'][q.answer]}</div>
+    </div>
+  `).join('');
+}
+
+// ===== TEAMS =====
+window.addTeam = function() {
+  const input = document.getElementById('teamNameInput');
+  const name = input.value.trim();
+  if (!name) return;
+  if (state.teams.length >= COLORS.length) {
+    alert(`Maksimal ${COLORS.length} tim!`);
+    return;
   }
-  const r = $("river");
-  r.scrollLeft += (Math.max(0, START + lead * PX - r.clientWidth * .65) - r.scrollLeft) * k;
-  requestAnimationFrame(frame);
+  state.teams.push({
+    id: generateTeamId(),
+    name: name,
+    color: COLORS[state.teams.length],
+    members: []
+  });
+  input.value = '';
+  renderTeams();
+  checkReady();
+};
+
+window.removeTeam = function(index) {
+  state.teams.splice(index, 1);
+  // Reassign colors
+  state.teams.forEach((t, i) => t.color = COLORS[i]);
+  renderTeams();
+  checkReady();
+};
+
+function renderTeams() {
+  const list = document.getElementById('teamsList');
+  const maxP = parseInt(document.getElementById('maxPerTeam').value) || 5;
+  list.innerHTML = state.teams.map((t, i) => `
+    <div class="team-chip" style="border-left: 4px solid ${t.color}">
+      <span class="team-name">${esc(t.name)}</span>
+      <span class="team-id">${t.id.substr(-4).toUpperCase()}</span>
+      <span class="team-members">${t.members.length}/${maxP}</span>
+      <button class="btn-remove" onclick="removeTeam(${i})">✕</button>
+    </div>
+  `).join('');
 }
 
-function tick() {
-  if (meta.status !== "active") return;
-  const online = Object.entries(players).filter(([, p]) => p.online);
-  if (elapsed() >= DURATION || (online.length && online.every(([id]) => answers[id]))) reveal();
-  else $("info").textContent = `Sisa ${Math.ceil(DURATION - elapsed())} detik, ${Object.keys(answers).length}/${online.length} sudah menjawab`;
+document.getElementById('maxPerTeam').addEventListener('change', renderTeams);
+
+function checkReady() {
+  const ready = state.questions.length > 0 && state.teams.length >= 2;
+  document.getElementById('btnGenerateRoom').disabled = !ready;
 }
-async function reveal() {
-  if (busy) return; busy = true;
-  const q = meta.q, patch = { "meta/status": "reveal", "meta/answer": qs[q].answer, "meta/drift": drift() };
-  for (const pid in players) if (!answers[pid]) patch["results/" + pid] = { q, ok: false, streak: 0, gain: 0 };
-  try { await update(path(), patch); } finally { busy = false; }
-}
-$("next").onclick = async () => {
-  if (meta.status === "active") return reveal();
-  if (meta.status === "podium") { delete sessionStorage.quackHost; return location.reload(); }
-  if (!Object.keys(teams).length) return alert("Belum ada tim yang bergabung.");
-  const q = meta.q + 1;
-  if (q >= qs.length) return update(path("meta"), { status: "podium" });
-  await update(path(), {
-    question: { text: qs[q].q, options: qs[q].options },
-    "meta/status": "active", "meta/q": q, "meta/answer": null, "meta/startedAt": serverTimestamp()
+
+// ===== GENERATE ROOM =====
+window.generateRoom = async function() {
+  state.maxPerTeam = parseInt(document.getElementById('maxPerTeam').value) || 5;
+  state.defaultTimer = parseInt(document.getElementById('defaultTimer').value) || 20;
+  state.useCSVTimer = document.getElementById('useCSVTimer').checked;
+  state.roomCode = generateRoomCode();
+  state.currentQuestion = 0;
+  state.streaks = {};
+
+  const roomData = {
+    meta: {
+      host: uid,
+      status: 'lobby',
+      roomCode: state.roomCode,
+      maxPerTeam: state.maxPerTeam,
+      defaultTimer: state.defaultTimer,
+      useCSVTimer: state.useCSVTimer,
+      currentQuestion: 0,
+      totalQuestions: state.questions.length,
+      createdAt: now()
+    },
+    questions: state.questions,
+    teams: {},
+    players: {},
+    answers: {},
+    streaks: {}
+  };
+
+  // Initialize teams in DB
+  state.teams.forEach(t => {
+    roomData.teams[t.id] = { name: t.name, distance: 0, members: [], color: t.color };
+  });
+
+  await set(ref(db, `rooms/${state.roomCode}`), roomData);
+
+  // Show lobby
+  switchView('view-lobby');
+  document.getElementById('roomCodeDisplay').textContent = state.roomCode;
+
+  // Generate QR
+  const qrContainer = document.getElementById('qrContainer');
+  qrContainer.innerHTML = '';
+  const playerURL = `${window.location.origin}/live-quack-race/player.html?room=${state.roomCode}`;
+  QRCode.toCanvas(qrContainer, playerURL, { width: 256, margin: 2 }, err => {
+    if (err) console.error(err);
+  });
+
+  // Listen for players joining
+  onValue(ref(db, `rooms/${state.roomCode}/players`), snap => {
+    const players = snap.val() || {};
+    updateWaitingPlayers(players);
+    updateTeamStatus(players);
+    checkStartReady(players);
   });
 };
-function draw() {
-  const s = meta.status, q = meta.q;
-  $("next").textContent = { lobby: "Mulai Game", active: "Tampilkan Jawaban", reveal: q + 1 >= qs?.length ? "Lihat Podium" : "Soal Berikutnya", podium: "Game Baru" }[s] || "…";
-  if (s !== "active") $("info").textContent = `${Object.keys(teams).length} tim, ${Object.values(players).filter(p => p.online).length} pemain online`;
-  $("top").innerHTML = rank(teams).slice(0, 5).map(([, t], i) => `<li class="card !p-2 text-sm">${i + 1}. <b>${esc(t.name)}</b> ${Math.round(t.distance)} m</li>`).join("");
-  $("panel").innerHTML = (s === "active" || s === "reveal")
-    ? `<h2 class="text-2xl mb-2">${q + 1}/${qs.length}. ${esc(qs[q].q)}</h2><div class="grid grid-cols-2 gap-2">` +
-      qs[q].options.map((o, i) => `<div class="ans c${i} !min-h-0" style="opacity:${s === "reveal" && i !== qs[q].answer ? .25 : 1}">${esc(o)}${s === "reveal" && i === qs[q].answer ? " ✓" : ""}</div>`).join("") + "</div>"
-    : `<p class="text-xl">Buka player.html lalu masukkan Game ID di atas.</p>`;
-  $("podium").classList.toggle("hidden", s !== "podium");
-  if (s === "podium") {
-    $("podium").innerHTML = `<div class="card text-center w-full max-w-lg"><h2 class="text-4xl">Podium Akhir</h2>` +
-      rank(teams).slice(0, 3).map(([id, t], i) => `<div class="flex items-center gap-3 justify-center my-2"><span class="text-4xl">${"🥇🥈🥉"[i * 2]}${"🥇🥈🥉"[i * 2 + 1]}</span><span class="w-20 h-16">${duck(COLORS[ducks[id].i % 8])}</span><b class="text-xl">${esc(t.name)} (${Math.round(t.distance)} m)</b></div>`).join("") +
-      `<button class="btn mt-3" id="again">Game Baru</button></div>`;
-    $("again").onclick = () => $("next").click();
+
+function updateWaitingPlayers(players) {
+  const list = document.getElementById('waitingPlayersList');
+  const entries = Object.entries(players);
+  if (entries.length === 0) {
+    list.innerHTML = '<p class="empty">Belum ada pemain...</p>';
+    return;
+  }
+  list.innerHTML = entries.map(([uid, p]) => {
+    const team = state.teams.find(t => t.id === p.teamId);
+    return `<div class="player-entry">
+      <span class="player-name">${esc(p.name)}</span>
+      <span class="player-team" style="color:${team?.color || '#fff'}">${esc(team?.name || '?')}</span>
+    </div>`;
+  }).join('');
+}
+
+function updateTeamStatus(players) {
+  const container = document.getElementById('teamStatus');
+  container.innerHTML = state.teams.map(t => {
+    const count = Object.values(players).filter(p => p.teamId === t.id).length;
+    const full = count >= state.maxPerTeam;
+    return `<div class="team-status-item" style="border-color:${t.color}">
+      <span>${esc(t.name)}</span>
+      <span class="${full ? 'full' : ''}">${count}/${state.maxPerTeam} ${full ? '🔒' : ''}</span>
+    </div>`;
+  }).join('');
+}
+
+function checkStartReady(players) {
+  const hasPlayers = Object.keys(players).length >= 2;
+  document.getElementById('btnStartGame').disabled = !hasPlayers;
+}
+
+// ===== START GAME =====
+window.startGame = async function() {
+  state.gameActive = true;
+  state.currentQuestion = 0;
+
+  await update(ref(db, `rooms/${state.roomCode}/meta`), {
+    status: 'active',
+    currentQuestion: 0,
+    startedAt: now()
+  });
+
+  switchView('view-game');
+  showCurrentQuestion();
+  startQuestionTimer();
+};
+
+function showCurrentQuestion() {
+  const q = state.questions[state.currentQuestion];
+  if (!q) { endGame(); return; }
+
+  document.getElementById('currentQNum').textContent = state.currentQuestion + 1;
+  document.getElementById('totalQNum').textContent = state.questions.length;
+  document.getElementById('gameQuestion').textContent = q.q;
+
+  const optsDiv = document.getElementById('gameOptions');
+  optsDiv.innerHTML = q.options.map((opt, i) => `
+    <div class="option-btn" data-idx="${i}">
+      <span class="option-letter">${['A','B','C','D'][i]}</span>
+      <span class="option-text">${esc(opt)}</span>
+      <span class="option-count" id="optCount${i}">0</span>
+    </div>
+  `).join('');
+
+  // Listen for answers to this question
+  onValue(ref(db, `rooms/${state.roomCode}/answers/${state.currentQuestion}`), snap => {
+    const answers = snap.val() || {};
+    const counts = [0, 0, 0, 0];
+    Object.values(answers).forEach(a => { if (counts[a.choice] !== undefined) counts[a.choice]++; });
+    counts.forEach((c, i) => {
+      const el = document.getElementById(`optCount${i}`);
+      if (el) el.textContent = c;
+    });
+  });
+
+  renderRaceTrack();
+}
+
+function startQuestionTimer() {
+  clearInterval(state.timerInterval);
+  const q = state.questions[state.currentQuestion];
+  let remaining = state.useCSVTimer ? (q?.timeLimit || state.defaultTimer) : state.defaultTimer;
+
+  updateTimerDisplay(remaining);
+
+  state.timerInterval = setInterval(() => {
+    remaining--;
+    updateTimerDisplay(remaining);
+    if (remaining <= 0) {
+      clearInterval(state.timerInterval);
+      processAnswersAndAdvance();
+    }
+  }, 1000);
+}
+
+function updateTimerDisplay(seconds) {
+  const el = document.getElementById('gameTimer');
+  el.textContent = `⏱ ${formatTimeDisplay(seconds)}`;
+  el.className = 'timer-badge' + (seconds <= 5 ? ' urgent' : '');
+}
+
+function formatTimeDisplay(s) {
+  const m = Math.floor(s / 60);
+  const sec = s % 60;
+  return `${m}:${sec.toString().padStart(2, '0')}`;
+}
+
+window.nextQuestion = function() {
+  clearInterval(state.timerInterval);
+  processAnswersAndAdvance();
+};
+
+async function processAnswersAndAdvance() {
+  // Process answers for current question
+  const q = state.questions[state.currentQuestion];
+  const answersSnap = await get(ref(db, `rooms/${state.roomCode}/answers/${state.currentQuestion}`));
+  const answers = answersSnap.val() || {};
+
+  // Calculate per-team correct answers and streaks
+  const teamCorrect = {};
+  const playersSnap = await get(ref(db, `rooms/${state.roomCode}/players`));
+  const players = playersSnap.val() || {};
+
+  Object.entries(answers).forEach(([pUid, ans]) => {
+    const player = players[pUid];
+    if (!player) return;
+    const isCorrect = ans.choice === q.answer;
+    if (!teamCorrect[player.teamId]) teamCorrect[player.teamId] = { correct: 0, total: 0 };
+    teamCorrect[player.teamId].total++;
+    if (isCorrect) teamCorrect[player.teamId].correct++;
+  });
+
+  // Update distances and streaks
+  const updates = {};
+  const teamsSnap = await get(ref(db, `rooms/${state.roomCode}/teams`));
+  const teams = teamsSnap.val() || {};
+
+  Object.entries(teams).forEach(([teamId, team]) => {
+    const memberCount = team.members?.length || 1;
+    const tc = teamCorrect[teamId] || { correct: 0, total: 0 };
+
+    if (tc.correct > 0) {
+      // Update streak
+      const prevStreak = state.streaks[teamId] || 0;
+      const newStreak = prevStreak + 1;
+      state.streaks[teamId] = newStreak;
+
+      // Bonus based on streak
+      let bonus = 0;
+      if (newStreak >= 5) bonus = 50;
+      else if (newStreak === 4) bonus = 30;
+      else if (newStreak === 3) bonus = 20;
+      else if (newStreak === 2) bonus = 10;
+
+      const baseDist = 140;
+      const addDist = (baseDist + bonus) / memberCount;
+
+      updates[`rooms/${state.roomCode}/teams/${teamId}/distance`] = (team.distance || 0) + addDist;
+    } else {
+      state.streaks[teamId] = 0; // Reset streak
+    }
+
+    updates[`rooms/${state.roomCode}/streaks/${teamId}`] = state.streaks[teamId] || 0;
+  });
+
+  await update(ref(db), updates);
+
+  // Advance or end
+  state.currentQuestion++;
+  if (state.currentQuestion >= state.questions.length) {
+    endGame();
+  } else {
+    await update(ref(db, `rooms/${state.roomCode}/meta`), { currentQuestion: state.currentQuestion });
+    showCurrentQuestion();
+    startQuestionTimer();
   }
 }
-</script></body></html>
+
+function renderRaceTrack() {
+  const lanesDiv = document.getElementById('lanes');
+  onValue(ref(db, `rooms/${state.roomCode}/teams`), snap => {
+    const teams = snap.val() || {};
+    const maxDist = state.questions.length * 140;
+    const sorted = rank(teams);
+
+    lanesDiv.innerHTML = sorted.map(([id, t]) => {
+      const pct = Math.min(100, ((t.distance || 0) / maxDist) * 100);
+      return `
+        <div class="lane" style="background: linear-gradient(90deg, ${t.color}22, ${t.color}44)">
+          <div class="lane-info">
+            <span class="lane-name" style="color:${t.color}">${esc(t.name)}</span>
+            <span class="lane-dist">${Math.round(t.distance || 0)}m</span>
+          </div>
+          <div class="lane-track">
+            <div class="lane-progress" style="width:${pct}%; background:${t.color}"></div>
+            <div class="duck-on-track" style="left:${pct}%;">
+              ${duckSVG(t.color)}
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  });
+}
+
+window.endGame = async function() {
+  clearInterval(state.timerInterval);
+  state.gameActive = false;
+
+  await update(ref(db, `rooms/${state.roomCode}/meta`), { status: 'finished' });
+
+  // Get final standings
+  const teamsSnap = await get(ref(db, `rooms/${state.roomCode}/teams`));
+  const teams = teamsSnap.val() || {};
+  const sorted = rank(teams);
+
+  const winner = sorted[0];
+  const winnerTeam = winner ? state.teams.find(t => t.id === winner[0]) : null;
+
+  document.getElementById('winnerDisplay').innerHTML = winnerTeam ? `
+    <div class="winner-crown">👑</div>
+    <div class="winner-name" style="color:${winnerTeam.color}">${esc(winnerTeam.name)}</div>
+    <div class="winner-dist">${Math.round(winner[1].distance)} meter</div>
+  ` : '<p>Tidak ada data</p>';
+
+  document.getElementById('finalStandings').innerHTML = sorted.map(([id, t], i) => {
+    const team = state.teams.find(tm => tm.id === id);
+    const medal = ['🥇','🥈','🥉'][i] || `#${i+1}`;
+    return `<div class="standing-row" style="border-left:4px solid ${team?.color || '#fff'}">
+      <span class="standing-rank">${medal}</span>
+      <span class="standing-name">${esc(team?.name || id)}</span>
+      <span class="standing-dist">${Math.round(t.distance)}m</span>
+    </div>`;
+  }).join('');
+
+  switchView('view-results');
+};
+
+// ===== VIEW SWITCHING =====
+function switchView(viewId) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById(viewId).classList.add('active');
+}
+
+window.resetToSetup = function() {
+  clearInterval(state.timerInterval);
+  state = {
+    questions: state.questions,
+    teams: state.teams,
+    maxPerTeam: state.maxPerTeam,
+    defaultTimer: state.defaultTimer,
+    useCSVTimer: state.useCSVTimer,
+    roomCode: '',
+    currentQuestion: 0,
+    timerInterval: null,
+    gameActive: false,
+    streaks: {}
+  };
+  switchView('view-setup');
+  renderTeams();
+  checkReady();
+};
+
+// Expose functions globally for inline handlers
+Object.assign(window, {
+  addTeam: window.addTeam,
+  removeTeam: window.removeTeam,
+  loadSampleQuestions: window.loadSampleQuestions,
+  generateRoom: window.generateRoom,
+  startGame: window.startGame,
+  nextQuestion: window.nextQuestion,
+  endGame: window.endGame,
+  resetToSetup: window.resetToSetup
+});
+</script>
+</body>
+</html>
